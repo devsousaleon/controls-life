@@ -1,0 +1,276 @@
+import { describe, expect, it } from 'vitest'
+import { categoriaDoGasto, montarItens } from '../dominio/importacao/classificar'
+import { lerCsv, separarCsv } from '../dominio/importacao/csv'
+import { lerData, lerNumero } from '../dominio/importacao/numeros'
+import { lerOfx } from '../dominio/importacao/ofx'
+import { lerPdfNubank } from '../dominio/importacao/pdfNubank'
+import { importar } from '../dominio/livro'
+import { DADOS_INICIAIS } from '../dominio/tipos'
+
+const HOJE = '2026-12-19'
+
+describe('números e datas', () => {
+  it('lê valores com sinal nos formatos dos bancos', () => {
+    const casos = {
+      '-40.00': -4000, '1234.5': 123450, '-1.234,56': -123456, 'R$ 40,00': 4000,
+      '−R$ 1.000,00': -100000, '1.200': 120000, '1,234.56': 123456, '0.99': 99,
+    }
+    for (const [texto, centavos] of Object.entries(casos)) expect(lerNumero(texto), texto).toBe(centavos)
+    for (const texto of ['', 'abc', '1,234', '12.345.6']) expect(lerNumero(texto), texto).toBeNull()
+  })
+  it('lê datas brasileiras, ISO e OFX', () => {
+    expect(lerData('05/12/2026')).toBe('2026-12-05')
+    expect(lerData('2026-12-05')).toBe('2026-12-05')
+    expect(lerData('20261205000000[-3:BRT]')).toBe('2026-12-05')
+    expect(lerData('31/02/2026')).toBeNull()
+  })
+})
+
+describe('CSV', () => {
+  it('respeita aspas e separador', () => {
+    expect(separarCsv('a;b\r\n"x;1";"di""z"\n')).toEqual([['a', 'b'], ['x;1', 'di"z']])
+  })
+
+  it('lê o extrato da conta do Nubank', () => {
+    const csv = [
+      'Data,Valor,Identificador,Descrição',
+      '01/12/2026,2500.00,aaa-1,Transferência recebida pelo Pix - EMPRESA LTDA - 12.345.678/0001-90 - ITAÚ',
+      '02/12/2026,-40.00,aaa-2,"Transferência enviada pelo Pix - FULANO DE TAL - •••.123.456-•• - NU PAGAMENTOS"',
+      '03/12/2026,-80.50,aaa-3,Compra no débito - SUPERMERCADO BOM PRECO',
+    ].join('\n')
+    const leitura = lerCsv(csv)!
+    expect(leitura.origem).toBe('conta')
+    expect(leitura.movimentos.map((m) => [m.data, m.valor, m.idExterno])).toEqual([
+      ['2026-12-01', 250000, 'aaa-1'], ['2026-12-02', -4000, 'aaa-2'], ['2026-12-03', -8050, 'aaa-3'],
+    ])
+  })
+
+  it('lê a fatura do cartão do Nubank, em que compra é positiva', () => {
+    const leitura = lerCsv('date,title,amount\n2026-11-20,Uber *Trip,23.45\n2026-11-25,Pagamento recebido,-500.00\n')!
+    expect(leitura.origem).toBe('cartao')
+    expect(leitura.movimentos.map((m) => m.valor)).toEqual([-2345, 50000])
+  })
+
+  it('recusa CSV sem as colunas necessárias', () => {
+    expect(lerCsv('nome,idade\nana,30')).toBeNull()
+  })
+})
+
+describe('OFX', () => {
+  const ofx = (corpo: string) => `OFXHEADER:100\nDATA:OFXSGML\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS>${corpo}</STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`
+
+  it('lê transações com e sem tags de fechamento', () => {
+    const leitura = lerOfx(ofx(`
+      <BANKTRANLIST>
+      <STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261202000000[-3:BRT]<TRNAMT>-40.00<FITID>id-1<MEMO>Transferência enviada pelo Pix - FULANO &amp; CIA
+      </STMTTRN>
+      <STMTTRN><TRNTYPE>CREDIT</TRNTYPE><DTPOSTED>20261201</DTPOSTED><TRNAMT>2500.00</TRNAMT><FITID>id-2</FITID><MEMO>Salário</MEMO></STMTTRN>
+      </BANKTRANLIST>`))!
+    expect(leitura.origem).toBe('conta')
+    expect(leitura.movimentos).toEqual([
+      { data: '2026-12-02', descricao: 'Transferência enviada pelo Pix - FULANO & CIA', valor: -4000, origem: 'conta', idExterno: 'id-1' },
+      { data: '2026-12-01', descricao: 'Salário', valor: 250000, origem: 'conta', idExterno: 'id-2' },
+    ])
+  })
+
+  it('reconhece OFX de cartão', () => {
+    expect(lerOfx('<OFX><CREDITCARDMSGSRSV1><CCSTMTRS></CCSTMTRS></CREDITCARDMSGSRSV1></OFX>')!.origem).toBe('cartao')
+  })
+})
+
+describe('PDF do Nubank', () => {
+  it('lê a fatura e dá ano às datas, inclusive na virada do ano', () => {
+    const leitura = lerPdfNubank([
+      'Olá, Fulano. Esta é a sua fatura de janeiro',
+      'Data de vencimento: 13 JAN 2027',
+      'TRANSAÇÕES DE 06 DEZ A 06 JAN',
+      '28 DEZ •••• 1234 Ifood *Ifood R$ 32,00',
+      '02 JAN Netflix.com 55,90',
+      '03 JAN Pagamento em 03 JAN −R$ 1.000,00',
+      '10 OUT Loja X - Parcela 3/10 R$ 45,90',
+      'Total a pagar R$ 133,80',
+    ], HOJE)!
+    expect(leitura.origem).toBe('cartao')
+    expect(leitura.movimentos.map((m) => [m.data, m.descricao, m.valor])).toEqual([
+      ['2026-12-28', 'Ifood *Ifood', -3200],
+      ['2027-01-02', 'Netflix.com', -5590],
+      ['2027-01-03', 'Pagamento em 03 JAN', 100000],
+      ['2026-12-06', 'Loja X - Parcela 3/10', -4590],
+    ])
+  })
+
+  it('lê o extrato, com valor na mesma linha ou na linha seguinte', () => {
+    const leitura = lerPdfNubank([
+      'Fulano de Tal CPF •••.123.456-•• Agência 0001 Conta 1234567-8',
+      '01 DEZ 2026 Total de entradas + 2.500,00',
+      'Transferência recebida pelo Pix EMPRESA LTDA - 12.345.678/0001-90 2.500,00',
+      'Total de saídas - 120,50',
+      'Transferência enviada pelo Pix 40,00',
+      'FULANO DE TAL - •••.123.456-•• - NU PAGAMENTOS',
+      'Agência: 1 Conta: 1234-5',
+      'Compra no débito',
+      'SUPERMERCADO BOM PRECO',
+      '80,50',
+      'Saldo do dia 10.000,00',
+      'Tem alguma dúvida? Mande uma mensagem para nosso time de atendimento',
+      '1 de 3',
+      '02 DEZ 2026 Total de saídas - 300,00',
+      'Aplicação RDB 300,00',
+    ], HOJE)!
+    expect(leitura.origem).toBe('conta')
+    expect(leitura.movimentos.map((m) => [m.data, m.descricao, m.valor])).toEqual([
+      ['2026-12-01', 'Transferência recebida pelo Pix EMPRESA LTDA - 12.345.678/0001-90', 250000],
+      ['2026-12-01', 'Transferência enviada pelo Pix - FULANO DE TAL - •••.123.456-•• - NU PAGAMENTOS - Agência: 1 Conta: 1234-5', -4000],
+      ['2026-12-01', 'Compra no débito - SUPERMERCADO BOM PRECO', -8050],
+      ['2026-12-02', 'Aplicação RDB', -30000],
+    ])
+  })
+
+  it('extrato real: ignora cabeçalho e rodapé de página e reconhece transferências entre contas suas', () => {
+    const cabecalho = [
+      'Fulano de Tal',
+      'CPF •••.123.456-•• Agência 0001 Conta',
+      '12345678-9',
+      '01 DE JANEIRO DE 2024 a 31 DE JANEIRO DE 2024 VALORES EM R$',
+    ]
+    const leitura = lerPdfNubank([
+      ...cabecalho,
+      'Saldo inicial 13,06',
+      'Total de entradas +55,00',
+      'Movimentações',
+      '04 JAN 2024 Total de entradas + 20,00',
+      'Transferência Recebida FULANO DE TAL - •••. - 123.456-•• - CAIXA ECONOMICA FEDERAL (0104) 20,00',
+      'Agência: 113 Conta: 745045442-5',
+      'Ouvidoria: Se você não ficou satisfeito com a solução do nosso time de atendimento ligue para 0800 887 0463',
+      'Extrato gerado dia 11 de julho de 2024 às 11:07 1 de 2',
+      ...cabecalho,
+      '11 JAN 2024 Total de saídas - 10,50',
+      'Transferência enviada pelo Pix AVENIDA LANCHES - 25.134.508/0001-03 - ITAÚ 10,50',
+      'UNIBANCO S.A. Agência: 690 Conta: 98917-3',
+      'O saldo líquido corresponde ao total de depósitos e rendimentos em conta.',
+      'Nu Financeira S.A. - Sociedade de Credito, Financiamento e Nu Pagamentos S.A. - Instituição de',
+      'CNPJ: 30.680.829/0001-43 CNPJ: 18.236.120/0001-58',
+    ], HOJE)!
+    expect(leitura.movimentos.map((m) => [m.data, m.valor, m.entreContas ?? false])).toEqual([
+      ['2024-01-04', 2000, true],
+      ['2024-01-11', -1050, false],
+    ])
+    expect(leitura.movimentos[1]!.descricao).toBe(
+      'Transferência enviada pelo Pix AVENIDA LANCHES - 25.134.508/0001-03 - ITAÚ - UNIBANCO S.A. Agência: 690 Conta: 98917-3',
+    )
+    const itens = montarItens(leitura.movimentos, [], HOJE)
+    expect(itens.map((i) => [i.campos.nome, i.incluir])).toEqual([
+      ['Transferência recebida: FULANO DE TAL', true],
+      ['Pix enviado: AVENIDA LANCHES', true],
+    ])
+    expect(itens[0]!.aviso).toContain('entre contas suas')
+  })
+
+  it('fatura antiga: pagamento sem sinal de menos continua desmarcado', () => {
+    const leitura = lerPdfNubank([
+      'FATURA 21 JAN 2024 EMISSÃO E ENVIO 14 JAN 2024',
+      'Data do vencimento: 21 JAN 2024',
+      'TRANSAÇÕES DE 14 DEZ A 14 JAN VALORES EM R$',
+      '25 DEZ Pag*Steam 5,90',
+      '27 DEZ Pagamento em 27 DEZ 32,16',
+      '09 JAN Kitanda dos Anjos 19,20',
+    ], HOJE)!
+    const itens = montarItens(leitura.movimentos, [], HOJE)
+    expect(itens.map((i) => [i.campos.data, i.campos.valor, i.incluir])).toEqual([
+      ['2023-12-25', 590, true], ['2023-12-27', 3216, false], ['2024-01-09', 1920, true],
+    ])
+  })
+
+  it('devolve null quando não há lançamentos', () => {
+    expect(lerPdfNubank(['Contrato de prestação de serviços'], HOJE)).toBeNull()
+  })
+})
+
+describe('classificação e importação', () => {
+  const mov = (descricao: string, valor: number, origem: 'conta' | 'cartao' = 'conta', data = '2026-12-02') =>
+    ({ descricao, valor, origem, data })
+
+  it('sugere categoria pelo nome', () => {
+    expect(categoriaDoGasto('IFD*Restaurante Bom')).toBe('Restaurantes')
+    expect(categoriaDoGasto('Uber *Trip')).toBe('Transporte')
+    expect(categoriaDoGasto('Mercadolivre*Loja')).toBe('Compras')
+    expect(categoriaDoGasto('Supermercado Dia')).toBe('Mercado')
+    expect(categoriaDoGasto('Netflix.com')).toBe('Assinaturas')
+    expect(categoriaDoGasto('Drogasil')).toBe('Saúde')
+    expect(categoriaDoGasto('Fulano')).toBe('Outros')
+  })
+
+  it('escolhe tipo, nome curto e desmarca pagamento de fatura', () => {
+    const itens = montarItens([
+      mov('Transferência enviada pelo Pix - FULANO DE TAL - •••.123', -4000),
+      mov('Transferência recebida pelo Pix - EMPRESA LTDA', 250000),
+      mov('Aplicação RDB', -30000),
+      mov('Resgate RDB', 10000),
+      mov('Pagamento de fatura', -100000),
+      mov('Pagamento em 03 JAN', 100000, 'cartao'),
+      mov('Estorno Loja X', 5000, 'cartao'),
+    ], [], HOJE)
+    expect(itens.map((i) => [i.campos.tipo, i.campos.categoria, i.incluir])).toEqual([
+      ['gasto', 'Outros', true], ['ganho', 'Outros', true], ['investimento', 'Caixinha', true],
+      ['resgate', 'Caixinha', true], ['gasto', 'Outros', false], ['gasto', 'Outros', false], ['ganho', 'Outros', true],
+    ])
+    expect(itens[0]!.campos.nome).toBe('Pix enviado: FULANO DE TAL')
+    expect(itens[0]!.campos.observacao).toContain('Transferência enviada pelo Pix')
+    expect(itens.every((i) => i.campos.valor > 0)).toBe(true)
+  })
+
+  it('importar o mesmo arquivo de novo não duplica', () => {
+    const movimentos = [mov('Café', -500), mov('Café', -500)]
+    const primeira = montarItens(movimentos, [], HOJE)
+    expect(new Set(primeira.map((i) => i.id)).size).toBe(2)
+    const livro = importar(DADOS_INICIAIS, primeira)
+    expect(livro.lancamentos.length).toBe(2)
+
+    const segunda = montarItens(movimentos, livro.lancamentos, HOJE)
+    expect(segunda.map((i) => [i.incluir, i.aviso])).toEqual([[false, 'Já importado antes.'], [false, 'Já importado antes.']])
+    expect(importar(livro, segunda)).toBe(livro)
+  })
+
+  it('avisa quando já existe lançamento igual feito à mão e quando a data é futura', () => {
+    const manual = { ...importar(DADOS_INICIAIS, montarItens([mov('Mercado', -8050)], [], HOJE)).lancamentos[0]!, id: 'manual' }
+    const itens = montarItens([mov('Compra no débito - MERCADO', -8050), mov('Outra', -8050), mov('Depois', -100, 'conta', '2026-12-25')], [manual], HOJE)
+    expect(itens.map((i) => i.incluir)).toEqual([false, true, false])
+    expect(itens[2]!.aviso).toBe('Data no futuro.')
+  })
+})
+
+describe('vários arquivos de uma vez', () => {
+  const mov = (descricao: string, valor: number, idExterno?: string, data = '2026-12-02') =>
+    ({ descricao, valor, origem: 'conta' as const, data, ...(idExterno && { idExterno }) })
+
+  it('o mesmo arquivo duas vezes no lote vem desmarcado no segundo', () => {
+    const movimentos = [mov('Café', -500), mov('Café', -500), mov('Pix recebido', 1000)]
+    const primeiro = montarItens(movimentos, [], HOJE)
+    const segundo = montarItens(movimentos, [], HOJE, primeiro)
+    expect(primeiro.every((i) => i.incluir)).toBe(true)
+    expect(segundo.map((i) => i.aviso)).toEqual(Array(3).fill('Também está em outro arquivo desta importação.'))
+  })
+
+  it('extratos que se sobrepõem só repetem o período em comum', () => {
+    const novembro = montarItens([mov('A', -100, 'x1'), mov('B', -200, 'x2')], [], HOJE)
+    const dezembro = montarItens([mov('B', -200, 'x2'), mov('C', -300, 'x3')], [], HOJE, novembro)
+    expect(dezembro.map((i) => i.incluir)).toEqual([false, true])
+  })
+
+  it('PDF e OFX do mesmo mês: o segundo formato vem desmarcado por data e valor', () => {
+    const pdf = montarItens([mov('Compra no débito - MERCADO', -8050), mov('Café', -500), mov('Café', -500)], [], HOJE)
+    const ofx = montarItens(
+      [mov('Compra no débito - MERCADO', -8050, 'f1'), mov('Café', -500, 'f2'), mov('Café', -500, 'f3'), mov('Novo', -500, 'f4')],
+      [], HOJE, pdf,
+    )
+    // Os três que já estavam no PDF ficam desmarcados; o quarto café é novo.
+    expect(ofx.map((i) => i.incluir)).toEqual([false, false, false, true])
+    expect(ofx[0]!.aviso).toBe('Outro arquivo desta importação tem um lançamento com esta data e valor.')
+  })
+
+  it('um item marcado duas vezes por engano entra uma vez só', () => {
+    const itens = montarItens([mov('Café', -500)], [], HOJE)
+    const livro = importar(DADOS_INICIAIS, [...itens, ...itens])
+    expect(livro.lancamentos.length).toBe(1)
+  })
+})
