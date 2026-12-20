@@ -5,14 +5,18 @@ import { BotaoCor } from './design/BotaoCor'
 import { BotaoTema } from './design/BotaoTema'
 import { useCorDestaque } from './design/cores'
 import { RetornoSnackbar } from '../compartilhado/design/RetornoSnackbar'
+import { useTipoPasta } from '../compartilhado/infraestrutura/pastaLocal'
 import { SwitchModulos } from './design/SwitchModulos'
 import { temas } from './design/temas'
 import { modulos } from './navegacao/modulos'
 import { useModuloAtivo } from './navegacao/useModuloAtivo'
+import { BotaoPasta } from './pasta/BotaoPasta'
+import { ConfigurarPasta } from './pasta/ConfigurarPasta'
 
 export function App() {
-  const { id, nome, Tela } = useModuloAtivo()
+  const { nome } = useModuloAtivo()
   const cor = useCorDestaque()
+  const pasta = useTipoPasta()
 
   useEffect(() => {
     document.title = `${nome} | Controls Life`
@@ -21,6 +25,18 @@ export function App() {
   return (
     <ThemeProvider theme={temas[cor]} defaultMode="system">
       <CssBaseline enableColorScheme />
+      {/* Os módulos só aparecem com a pasta aberta: antes disso não há onde salvar. */}
+      {pasta === 'pronta' ? <Sistema /> : pasta !== 'carregando' && <ConfigurarPasta />}
+      <RetornoSnackbar />
+    </ThemeProvider>
+  )
+}
+
+function Sistema() {
+  const { id, Tela } = useModuloAtivo()
+
+  return (
+    <>
       <header className="topo">
         <div className="grupo">
           <div className="grupo__cabecalho">
@@ -28,6 +44,7 @@ export function App() {
             <div className="ferramentas">
               <BotaoCor />
               <BotaoTema />
+              <BotaoPasta />
               <BotaoBackup />
             </div>
           </div>
@@ -42,7 +59,6 @@ export function App() {
       <div className="avisos">
         {modulos.map(({ id: chave, Avisos }) => Avisos && <Avisos key={chave} />)}
       </div>
-      <RetornoSnackbar />
-    </ThemeProvider>
+    </>
   )
 }

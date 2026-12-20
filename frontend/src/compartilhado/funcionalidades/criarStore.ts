@@ -1,8 +1,8 @@
-/** Contrato de armazenamento. Hoje é o navegador; amanhã pode ser uma API. */
+/** Contrato de armazenamento. Hoje é um arquivo na pasta escolhida; amanhã pode ser uma API. */
 export interface Repositorio<T> {
   carregar(): T
   salvar(dados: T): void
-  /** Avisa quando os dados mudam fora desta aba. Devolve a função que cancela. */
+  /** Avisa quando os dados mudam por fora (outra aba, outro programa ou troca de pasta). Devolve a função que cancela. */
   observar(aoMudar: () => void): () => void
 }
 

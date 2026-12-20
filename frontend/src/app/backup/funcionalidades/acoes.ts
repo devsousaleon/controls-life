@@ -32,7 +32,7 @@ export function restaurarBackup(backup: BackupLido): string | null {
     mostrarRetorno('Backup restaurado.', aplicarBackup(backup, modulos))
     return null
   } catch {
-    return 'O navegador não tem espaço para estes dados. Nada foi alterado.'
+    return 'Não foi possível restaurar o backup. Nada foi alterado.'
   }
 }
 

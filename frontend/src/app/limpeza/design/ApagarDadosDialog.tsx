@@ -27,7 +27,7 @@ export function ApagarDadosDialog({ aoFechar }: { aoFechar: () => void }) {
       <DialogTitle>Apagar todos os dados?</DialogTitle>
       <DialogContent sx={{ display: 'grid', gap: 2 }}>
         {erro && <Alert severity="error">{erro}</Alert>}
-        <Typography>Estes dados serão apagados deste navegador:</Typography>
+        <Typography>Estes dados serão apagados da pasta de dados:</Typography>
         <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
           {modulos.map(({ id, nome, dados }) => (
             <li key={id}>

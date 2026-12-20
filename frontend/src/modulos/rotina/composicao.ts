@@ -1,10 +1,10 @@
 import { criarDadosDoModulo } from '../../compartilhado/funcionalidades/dadosDoModulo'
 import { criarRotinaStore } from './funcionalidades/criarRotinaStore'
-import { repositorioLocal } from './infraestrutura/repositorioLocal'
+import { repositorioPasta } from './infraestrutura/repositorioPasta'
 import { validarDados } from './validacao/validarDados'
 
 /** Único lugar que escolhe o armazenamento. Para usar uma API, troque o repositório aqui. */
-export const rotinaStore = criarRotinaStore(repositorioLocal)
+export const rotinaStore = criarRotinaStore(repositorioPasta)
 
 /** Acesso do backup aos dados do módulo. */
 export const rotinaDados = criarDadosDoModulo({

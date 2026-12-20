@@ -1,10 +1,10 @@
 import { criarDadosDoModulo } from '../../compartilhado/funcionalidades/dadosDoModulo'
 import { criarPontoStore } from './funcionalidades/criarPontoStore'
-import { repositorioLocal } from './infraestrutura/repositorioLocal'
+import { repositorioPasta } from './infraestrutura/repositorioPasta'
 import { validarDados } from './validacao/validarDados'
 
 /** Único lugar que escolhe o armazenamento. Para usar uma API, troque o repositório aqui. */
-export const pontoStore = criarPontoStore(repositorioLocal)
+export const pontoStore = criarPontoStore(repositorioPasta)
 
 /** Acesso do backup aos dados do módulo. */
 export const pontoDados = criarDadosDoModulo({

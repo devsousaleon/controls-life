@@ -1,8 +1,9 @@
 import type { DadosDoModulo } from '../../../compartilhado/funcionalidades/dadosDoModulo'
 import { ehObjeto } from '../../../compartilhado/funcionalidades/tipos'
 
-export const APP = 'controls-life'
-export const VERSAO = 1
+import { APP, VERSAO } from '../../../compartilhado/infraestrutura/formatoArquivo'
+
+export { APP, VERSAO }
 
 export interface ModuloComDados {
   id: string
