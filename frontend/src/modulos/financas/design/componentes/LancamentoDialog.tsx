@@ -16,7 +16,8 @@ import {
 } from '@mui/material'
 import { formatarDecimal, formatarReais, lerDinheiro } from '../../dominio/dinheiro'
 import { efeitoNoCaixa, saldosAtuais } from '../../dominio/resumo'
-import { CATEGORIAS, TIPOS, type Lancamento, type TipoLancamento } from '../../dominio/tipos'
+import { categoriasDoTipo } from '../../dominio/organizacao'
+import { TIPOS, type Lancamento, type TipoLancamento } from '../../dominio/tipos'
 import { criarLancamento, editarLancamento, excluirLancamento } from '../../funcionalidades/acoes'
 import { EXPLICACOES, NOMES_TIPO, PERGUNTAS } from '../../funcionalidades/textos'
 import { useFinancas } from '../../funcionalidades/useFinancas'
@@ -58,12 +59,12 @@ export function LancamentoDialog({ hoje, lancamento, aoFechar }: Props) {
   }
 
   function mudarTipo(tipo: TipoLancamento) {
-    mudar({ tipo, categoria: CATEGORIAS[tipo].includes(form.categoria) ? form.categoria : '' })
+    mudar({ tipo, categoria: categoriasDoTipo(livro, tipo).some((c) => c.nome === form.categoria) ? form.categoria : '' })
   }
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
-    const resultado = validarLancamento(form, hoje)
+    const resultado = validarLancamento(form, hoje, livro.categorias)
     if (!resultado.ok) {
       setErros(resultado.erros)
       return
@@ -118,9 +119,13 @@ export function LancamentoDialog({ hoje, lancamento, aoFechar }: Props) {
           <TextField label={PERGUNTAS[form.tipo]} {...campo('nome')} />
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2.5 }}>
             <TextField select label="Categoria" {...campo('categoria')}>
-              {CATEGORIAS[form.tipo].map((categoria) => (
-                <MenuItem key={categoria} value={categoria}>
-                  {categoria}
+              {categoriasDoTipo(livro, form.tipo).map(({ nome, cor }) => (
+                <MenuItem key={nome} value={nome}>
+                  <Box
+                    component="span"
+                    sx={{ display: 'inline-block', width: 10, height: 10, mr: 1, borderRadius: '3px', bgcolor: cor }}
+                  />
+                  {nome}
                 </MenuItem>
               ))}
             </TextField>

@@ -30,6 +30,8 @@ export interface ItemImportacao {
   incluir: boolean
   /** Por que veio desmarcado ou merece atenção. */
   aviso: string | null
+  /** Tipo e categoria que o app sugeriu; se a pessoa trocar, o app aprende. */
+  sugerido: { tipo: CamposLancamento['tipo']; categoria: string }
 }
 
 export const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']

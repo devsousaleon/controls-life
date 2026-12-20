@@ -41,8 +41,11 @@ describe('saldos', () => {
   })
 
   it('ajustar saldos não altera ganhos nem gastos', () => {
-    const ajustado = ajustarSaldos(livro, { caixa: 100000, investido: 960000 })
+    const ajustado = ajustarSaldos(livro, { caixa: 100000, investido: 960000 }, HOJE)
     expect(saldosAtuais(ajustado)).toEqual({ caixa: 100000, investido: 960000 })
+    expect(ajustado.conferencias).toEqual([
+      { data: HOJE, informado: { caixa: 100000, investido: 960000 }, calculado: { caixa: 331770, investido: 950000 } },
+    ])
     expect(ajustado.lancamentos).toBe(livro.lancamentos)
   })
 })
@@ -103,7 +106,7 @@ describe('lançamentos fixos', () => {
 describe('validação e exportação', () => {
   const form = { tipo: 'gasto' as const, nome: 'Pão', valor: '5,00', categoria: 'Mercado', data: HOJE, observacao: '' }
   const erros = (extra: object) => {
-    const r = validarLancamento({ ...form, ...extra }, HOJE)
+    const r = validarLancamento({ ...form, ...extra }, HOJE, DADOS_INICIAIS.categorias)
     return r.ok ? [] : Object.keys(r.erros)
   }
 
@@ -119,6 +122,10 @@ describe('validação e exportação', () => {
     const livro = somar(DADOS_INICIAIS, 'f', {}, true)
     expect(validarDados(JSON.parse(JSON.stringify(livro)))).toEqual(livro)
     expect(validarDados({ ...livro, lancamentos: [{ id: 'x', valor: 1.5 }] })).toBeNull()
+    // Dados salvos antes das categorias, limites e metas continuam abrindo.
+    const { categorias: _c, limites: _l, regras: _r, metas: _m, conferencias: _f, ...antigo } = livro
+    expect(validarDados(JSON.parse(JSON.stringify(antigo)))).toEqual(livro)
+    expect(validarDados({ ...livro, metas: [{ id: 'm' }] })).toBeNull()
   })
 
   it('protege textos no CSV', () => {

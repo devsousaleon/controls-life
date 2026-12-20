@@ -88,8 +88,14 @@ export const encerrarFixo = (livro: Livro, id: string): Livro => ({
   fixos: livro.fixos.filter((f) => f.id !== id),
 })
 
-/** Faz o caixa e o investido baterem com o informado, sem contar como ganho nem como gasto. */
-export function ajustarSaldos(livro: Livro, informado: Saldos): Livro {
+/** Quantas conferências com o banco ficam guardadas. */
+const CONFERENCIAS_GUARDADAS = 60
+
+/**
+ * Faz o caixa e o investido baterem com o informado, sem contar como ganho nem como gasto.
+ * Guarda o que o app tinha calculado, para mostrar depois quanto ele se afastou do banco.
+ */
+export function ajustarSaldos(livro: Livro, informado: Saldos, hoje: string): Livro {
   const atual = saldosAtuais(livro)
   return {
     ...livro,
@@ -97,6 +103,7 @@ export function ajustarSaldos(livro: Livro, informado: Saldos): Livro {
       caixa: livro.inicial.caixa + informado.caixa - atual.caixa,
       investido: livro.inicial.investido + informado.investido - atual.investido,
     },
+    conferencias: [...livro.conferencias, { data: hoje, informado, calculado: atual }].slice(-CONFERENCIAS_GUARDADAS),
   }
 }
 

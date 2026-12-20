@@ -1,4 +1,5 @@
-import type { CamposLancamento, Lancamento, TipoLancamento } from '../tipos'
+import { chaveDoEstabelecimento } from '../analise'
+import type { CamposLancamento, Lancamento, RegraCategoria, TipoLancamento } from '../tipos'
 import { normalizar, type ItemImportacao, type Movimento } from './tipos'
 
 const TAMANHO_NOME = 80
@@ -83,6 +84,28 @@ export function classificar({ descricao, valor, origem }: Movimento): Sugestao {
   return sugerir('gasto', categoriaDoGasto(descricao))
 }
 
+/** Ganho e resgate põem dinheiro no caixa; gasto e investimento tiram. */
+const entra = (tipo: TipoLancamento) => tipo === 'ganho' || tipo === 'resgate'
+
+/**
+ * Usa a categoria que a pessoa já escolheu para o mesmo lugar. Só vale se o sentido do dinheiro
+ * for o mesmo: uma regra de gasto não transforma um estorno em gasto.
+ */
+export function aplicarRegra(nome: string, sugestao: Sugestao, regras: RegraCategoria[]): Sugestao {
+  if (sugestao.aviso || regras.length === 0) return sugestao
+  const chave = chaveDoEstabelecimento(nome)
+  const regra = regras.find((r) => r.chave === chave)
+  if (!regra || entra(regra.tipo) !== entra(sugestao.tipo)) return sugestao
+  return { ...sugestao, tipo: regra.tipo, categoria: regra.categoria }
+}
+
+/** Regras novas a partir do que a pessoa corrigiu na revisão. */
+export function regrasCorrigidas(itens: ItemImportacao[]): RegraCategoria[] {
+  return itens
+    .filter((i) => i.incluir && (i.campos.tipo !== i.sugerido.tipo || i.campos.categoria !== i.sugerido.categoria))
+    .map((i) => ({ chave: chaveDoEstabelecimento(i.campos.nome), tipo: i.campos.tipo, categoria: i.campos.categoria }))
+}
+
 /** Hash curto e estável (FNV-1a), para o id de um movimento ser sempre o mesmo. */
 function hash(texto: string): string {
   let h = 0x811c9dc5
@@ -120,6 +143,7 @@ export function montarItens(
   existentes: Lancamento[],
   hoje: string,
   doLote: ItemImportacao[] = [],
+  regras: RegraCategoria[] = [],
 ): ItemImportacao[] {
   const idsSalvos = new Set(existentes.map((l) => l.id))
   const idsDoLote = new Set(doLote.map((i) => i.id))
@@ -136,8 +160,9 @@ export function montarItens(
     repeticoes.set(base, vez + 1)
     const id = `imp-${hash(`${base}|${vez}`)}`
 
-    const sugestao = classificar(movimento)
     const nome = nomeCurto(movimento.descricao)
+    const sugestao = aplicarRegra(nome, classificar(movimento), regras)
+    const sugerido = { tipo: sugestao.tipo, categoria: sugestao.categoria }
     const valor = Math.abs(movimento.valor)
     const campos: CamposLancamento = {
       tipo: sugestao.tipo,
@@ -158,11 +183,11 @@ export function montarItens(
     } else if (sugestao.incluir && consumir(parecidosDoLote, chave)) {
       bloqueio = 'Outro arquivo desta importação tem um lançamento com esta data e valor.'
     }
-    if (bloqueio) return { id, campos, incluir: false, aviso: bloqueio }
+    if (bloqueio) return { id, campos, incluir: false, aviso: bloqueio, sugerido }
     // Continua marcado: se só esta conta é registrada aqui, o dinheiro de fato entrou ou saiu.
     const aviso = movimento.entreContas && sugestao.incluir
       ? 'Transferência entre contas suas. Desmarque se a outra conta também é registrada aqui.'
       : sugestao.aviso
-    return { id, campos, incluir: sugestao.incluir, aviso }
+    return { id, campos, incluir: sugestao.incluir, aviso, sugerido }
   })
 }

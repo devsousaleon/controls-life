@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { criarDadosDoModulo } from '../../../compartilhado/funcionalidades/dadosDoModulo'
+import { CATEGORIAS_PADRAO } from '../../../modulos/financas/dominio/tipos'
 import { validarDados as validarFinancas } from '../../../modulos/financas/validacao/validarDados'
 import { validarDados as validarPonto } from '../../../modulos/ponto/validacao/validarDados'
 import { validarDados as validarRotina } from '../../../modulos/rotina/validacao/validarDados'
@@ -12,6 +13,11 @@ const FINANCAS = {
     { id: 'a', tipo: 'gasto', nome: 'Pão', valor: 590, categoria: 'Mercado', data: '2026-12-16', observacao: '', fixoId: null },
   ],
   fixos: [],
+  categorias: CATEGORIAS_PADRAO,
+  limites: { Mercado: 50000 },
+  regras: [],
+  metas: [],
+  conferencias: [],
 }
 const ROTINA = {
   tarefas: [{ id: 't', nome: 'Ler', data: '2026-12-16', inicio: 600, fim: null, diasSemana: [1], ate: null, excecoes: [] }],

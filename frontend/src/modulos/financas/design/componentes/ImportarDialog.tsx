@@ -16,9 +16,11 @@ import { dataDaChave } from '../../../../compartilhado/funcionalidades/tempo'
 import { formatarReais } from '../../dominio/dinheiro'
 import { efeitoNoCaixa, resumir } from '../../dominio/resumo'
 import type { ItemImportacao, Origem } from '../../dominio/importacao/tipos'
-import { CATEGORIAS, TIPOS, type TipoLancamento } from '../../dominio/tipos'
+import { categoriasDoTipo } from '../../dominio/organizacao'
+import { OUTROS, TIPOS, type Categorias, type TipoLancamento } from '../../dominio/tipos'
 import { FORMATOS_ACEITOS, importarItens, lerArquivoDoBanco } from '../../funcionalidades/importarArquivo'
 import { NOMES_TIPO } from '../../funcionalidades/textos'
+import { useFinancas } from '../../funcionalidades/useFinancas'
 
 const NOMES_ORIGEM: Record<Origem, string> = {
   conta: 'Extrato da conta',
@@ -50,6 +52,7 @@ interface Props {
  * uma vez, com revisão antes de gravar.
  */
 export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
+  const { categorias } = useFinancas()
   const entrada = useRef<HTMLInputElement>(null)
   const [etapa, setEtapa] = useState<Etapa>({ tipo: 'escolher' })
   const [lotes, setLotes] = useState<Lote[]>([])
@@ -281,6 +284,7 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
                       <LinhaItem
                         key={`${item.id}-${j}`}
                         item={item}
+                        categorias={categorias}
                         aoMarcar={(incluir) => mudarItem(l, j, (i) => ({ ...i, incluir }))}
                         aoMudarTipo={(tipo) =>
                           mudarItem(l, j, (i) => ({
@@ -288,7 +292,9 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
                             campos: {
                               ...i.campos,
                               tipo,
-                              categoria: CATEGORIAS[tipo].includes(i.campos.categoria) ? i.campos.categoria : 'Outros',
+                              categoria: categoriasDoTipo({ categorias }, tipo).some((c) => c.nome === i.campos.categoria)
+                                ? i.campos.categoria
+                                : OUTROS,
                             },
                           }))
                         }
@@ -342,12 +348,13 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
 
 interface PropsLinha {
   item: ItemImportacao
+  categorias: Categorias
   aoMarcar: (incluir: boolean) => void
   aoMudarTipo: (tipo: TipoLancamento) => void
   aoMudarCategoria: (categoria: string) => void
 }
 
-function LinhaItem({ item, aoMarcar, aoMudarTipo, aoMudarCategoria }: PropsLinha) {
+function LinhaItem({ item, categorias, aoMarcar, aoMudarTipo, aoMudarCategoria }: PropsLinha) {
   const { campos, incluir, aviso } = item
   const efeito = efeitoNoCaixa(campos)
   const seletor = (nome: string) => ({
@@ -379,6 +386,8 @@ function LinhaItem({ item, aoMarcar, aoMudarTipo, aoMudarCategoria }: PropsLinha
         <Typography sx={{ overflowWrap: 'anywhere' }}>{campos.nome}</Typography>
         <Typography variant="body2" color="textSecondary">
           {dataDaChave(campos.data).toLocaleDateString('pt-BR')}
+          {incluir && (campos.tipo !== item.sugerido.tipo || campos.categoria !== item.sugerido.categoria) &&
+            ' · O app vai lembrar desta correção'}
         </Typography>
         {aviso && (
           <Typography variant="body2" color="warning.main">
@@ -413,9 +422,9 @@ function LinhaItem({ item, aoMarcar, aoMudarTipo, aoMudarCategoria }: PropsLinha
           value={campos.categoria}
           onChange={(e) => aoMudarCategoria(e.target.value)}
         >
-          {CATEGORIAS[campos.tipo].map((categoria) => (
-            <option key={categoria} value={categoria}>
-              {categoria}
+          {categoriasDoTipo({ categorias }, campos.tipo).map(({ nome }) => (
+            <option key={nome} value={nome}>
+              {nome}
             </option>
           ))}
         </TextField>

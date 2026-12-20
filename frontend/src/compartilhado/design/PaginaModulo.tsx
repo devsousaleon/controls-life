@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
 
 interface Props {
-  titulo: string
+  /** Texto, ou um botão que contém o texto quando o título também serve para navegar. */
+  titulo: ReactNode
   descricao: string
   acoes?: ReactNode
   children: ReactNode

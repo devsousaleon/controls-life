@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { CssBaseline, ThemeProvider } from '@mui/material'
 import { BotaoBackup } from './backup/design/BotaoBackup'
 import { BotaoTema } from './design/BotaoTema'
@@ -27,7 +27,9 @@ export function App() {
         </div>
       </div>
       <main className="pagina">
-        <Tela />
+        <Suspense fallback={null}>
+          <Tela />
+        </Suspense>
       </main>
       <div className="avisos">
         {modulos.map(({ id: chave, Avisos }) => Avisos && <Avisos key={chave} />)}

@@ -1,6 +1,6 @@
 import { mostrarRetorno } from '../../../compartilhado/funcionalidades/retorno'
 import { financasStore, leitorDeArquivos } from '../composicao'
-import { montarItens } from '../dominio/importacao/classificar'
+import { montarItens, regrasCorrigidas } from '../dominio/importacao/classificar'
 import { lerCsv } from '../dominio/importacao/csv'
 import { lerOfx } from '../dominio/importacao/ofx'
 import { lerPdfNubank } from '../dominio/importacao/pdfNubank'
@@ -47,17 +47,26 @@ export async function lerArquivoDoBanco(
   if (!leitura) return { ok: false, erro: NADA_ENCONTRADO }
   if ('ok' in leitura) return leitura
   if (!leitura.movimentos.length) return { ok: false, erro: NADA_ENCONTRADO }
-  const itens = montarItens(leitura.movimentos, financasStore.obter().lancamentos, hoje, doLote)
+  const { lancamentos, regras } = financasStore.obter()
+  const itens = montarItens(leitura.movimentos, lancamentos, hoje, doLote, regras)
   return { ok: true, origem: leitura.origem, itens }
 }
 
-/** Grava os itens escolhidos e oferece desfazer. */
+/**
+ * Grava os itens escolhidos e oferece desfazer. As categorias que a pessoa corrigiu viram regras,
+ * usadas nas próximas importações.
+ */
 export function importarItens(itens: ItemImportacao[]) {
   const anterior = financasStore.obter()
-  financasStore.importar(itens)
+  const regras = regrasCorrigidas(itens)
+  financasStore.importar(itens, regras)
   const criados = financasStore.obter().lancamentos.length - anterior.lancamentos.length
+  const aprendidas = new Set(regras.map((r) => r.chave)).size
+  const texto = criados === 1 ? '1 lançamento importado.' : `${criados} lançamentos importados.`
   mostrarRetorno(
-    criados === 1 ? '1 lançamento importado.' : `${criados} lançamentos importados.`,
+    aprendidas > 0
+      ? `${texto} ${aprendidas === 1 ? '1 categoria corrigida foi lembrada' : `${aprendidas} categorias corrigidas foram lembradas`} para as próximas vezes.`
+      : texto,
     () => financasStore.restaurar(anterior),
   )
 }

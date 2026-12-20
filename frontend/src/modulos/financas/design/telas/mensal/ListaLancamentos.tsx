@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Box, Button, ButtonBase, MenuItem, TextField, Typography } from '@mui/material'
+import { Box, Button, ButtonBase, Chip, MenuItem, TextField, Typography } from '@mui/material'
 import { Cartao } from '../../../../../compartilhado/design/Cartao'
 import { dataDaChave } from '../../../../../compartilhado/funcionalidades/tempo'
 import { formatarReais } from '../../../dominio/dinheiro'
@@ -8,6 +8,7 @@ import { TIPOS, type Lancamento, type TipoLancamento } from '../../../dominio/ti
 import { exportarCsv } from '../../../funcionalidades/exportarCsv'
 import { NOMES_TIPO } from '../../../funcionalidades/textos'
 import { CORES } from '../../cores'
+import type { FiltroLista } from './filtro'
 
 const COR_TIPO: Record<TipoLancamento, string> = {
   gasto: CORES.gastos,
@@ -23,15 +24,19 @@ interface Props {
   lancamentos: Lancamento[]
   periodo: string
   aoEditar: (lancamento: Lancamento) => void
+  /** Filtro escolhido num dos cartões ao lado: resumo, categoria ou lugar. */
+  filtro?: FiltroLista | null
+  aoLimparFiltro?: () => void
 }
 
-export function ListaLancamentos({ lancamentos, periodo, aoEditar }: Props) {
+export function ListaLancamentos({ lancamentos, periodo, aoEditar, filtro = null, aoLimparFiltro }: Props) {
   const [busca, setBusca] = useState('')
   const [tipo, setTipo] = useState<TipoLancamento | 'todos'>('todos')
   const procurado = normalizar(busca.trim())
   const visiveis = lancamentos.filter(
     (l) =>
       (tipo === 'todos' || l.tipo === tipo) &&
+      (filtro === null || filtro.aceita(l)) &&
       normalizar(`${l.nome} ${l.categoria} ${l.observacao}`).includes(procurado),
   )
 
@@ -72,6 +77,19 @@ export function ListaLancamentos({ lancamentos, periodo, aoEditar }: Props) {
               ))}
             </TextField>
           </Box>
+          {filtro !== null && (
+            <Box sx={{ mb: 1.5 }}>
+              <Chip
+                label={`${filtro.rotulo}: ${visiveis.length} ${visiveis.length === 1 ? 'lançamento' : 'lançamentos'}, ${formatarReais(
+                  Math.abs(visiveis.reduce((soma, l) => soma + efeitoNoCaixa(l), 0)),
+                )}`}
+                onDelete={aoLimparFiltro}
+                color="primary"
+                variant="outlined"
+                sx={{ maxWidth: '100%' }}
+              />
+            </Box>
+          )}
           {visiveis.length === 0 && (
             <Typography color="textSecondary" sx={{ py: 4, textAlign: 'center' }}>
               Nenhum lançamento encontrado com esse filtro.
