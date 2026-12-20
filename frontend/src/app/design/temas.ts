@@ -1,14 +1,14 @@
 import { createTheme } from '@mui/material/styles'
-import type { ModuloId } from '../navegacao/modulos'
+import { cores, type CorDestaque, type CorId } from './cores'
 
-/** Tema do MUI com a cor de destaque de cada módulo, em claro e escuro. */
-function criarTema(claro: string, escuro: string) {
+/** Tema do MUI com a cor de destaque escolhida, em claro e escuro. */
+function criarTema({ claro, escuro }: CorDestaque) {
   return createTheme({
     cssVariables: { colorSchemeSelector: 'data' },
     colorSchemes: {
       light: {
         palette: {
-          primary: { main: claro },
+          primary: { main: claro, contrastText: '#ffffff' },
           warning: { main: '#955800' },
           background: { default: '#f3f5f4', paper: '#ffffff' },
           text: { primary: '#1c2422', secondary: '#56625e' },
@@ -42,8 +42,7 @@ function criarTema(claro: string, escuro: string) {
   })
 }
 
-export const temas: Record<ModuloId, ReturnType<typeof criarTema>> = {
-  financas: criarTema('#17714b', '#57c795'),
-  rotina: criarTema('#3a55b4', '#93a9f5'),
-  ponto: criarTema('#a2431c', '#f0976f'),
-}
+export const temas = Object.fromEntries(cores.map((cor) => [cor.id, criarTema(cor)])) as Record<
+  CorId,
+  ReturnType<typeof criarTema>
+>

@@ -6,19 +6,33 @@
 }
 
 .topo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
   padding-block: 1.25rem;
+}
+
+/* Grupo do canto superior esquerdo: nome, ferramentas e switch de módulos. */
+.grupo {
+  display: grid;
+  gap: 0.5rem;
+  width: min(100%, 25rem);
+  padding: 0.625rem;
+  border: 1px solid var(--mui-palette-divider);
+  border-radius: 18px;
+  background: var(--mui-palette-background-paper);
+}
+
+.grupo__cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-left: 0.5rem;
 }
 
 .ferramentas {
   display: flex;
+  margin-left: auto;
 }
 
 .marca {
-  margin-right: auto;
   font-size: 1.125rem;
   font-weight: 650;
 }
@@ -46,7 +60,6 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--total), 1fr);
-  width: min(100%, 24rem);
   padding: 4px;
   border-radius: 999px;
   background: light-dark(#e2e7e5, #262e2c);
@@ -67,6 +80,10 @@
 
 .switch__opcao {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   padding: 0.625rem 0.5rem;
   border-radius: 999px;
   color: var(--mui-palette-text-secondary);
@@ -74,6 +91,12 @@
   text-align: center;
   text-decoration: none;
   transition: color 160ms;
+}
+
+.switch__icone {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 
 .switch__opcao:hover {
@@ -90,8 +113,7 @@
 }
 
 @media (max-width: 600px) {
-  .switch {
-    order: 1;
+  .grupo {
     width: 100%;
   }
 }
