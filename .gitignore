@@ -1,5 +1,28 @@
+# Dependências e build
 node_modules
 dist
+coverage
+
+# Ambiente
+.env
+.env.*
 *.local
+
+# Logs
 *.log
+
+# Sistema operacional
 .DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/
+.idea/
+
+# Dados financeiros (nunca commitar)
+*.ofx
+
+# Local
+/docs/
+/.claude/
