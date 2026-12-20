@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Alert, Box, Button, Menu, MenuItem, ToggleButton, ToggleButtonGroup } from '@mui/material'
+import { Alert, Box, Button, Menu, MenuItem, Tab, Tabs, ToggleButton, ToggleButtonGroup } from '@mui/material'
 import { Indicador } from '../../../compartilhado/design/Indicador'
 import { PaginaModulo } from '../../../compartilhado/design/PaginaModulo'
 import { dataDaChave, somarMeses } from '../../../compartilhado/funcionalidades/tempo'
@@ -18,9 +18,20 @@ import { FaixaPeriodos, teclaDeNavegacao, TituloPeriodo, type Visao } from './co
 import { SaldosDialog } from './componentes/SaldosDialog'
 import { Variacao } from './componentes/Variacao'
 import { MensalTela } from './telas/mensal/MensalTela'
+import { RecorrenciasTela } from './telas/recorrencias/RecorrenciasTela'
 
 // Carregada só ao abrir, porque traz a biblioteca de gráficos.
 const AnualTela = lazy(() => import('./telas/anual/AnualTela'))
+const OrcamentoTela = lazy(() => import('./telas/orcamento/OrcamentoTela'))
+
+/** O que a tela mostra do período. Recorrências e Orçamento são sempre do mês. */
+type Lente = 'resumo' | 'recorrencias' | 'orcamento'
+
+const DESCRICOES: Record<Lente, string> = {
+  resumo: '',
+  recorrencias: 'O que se repete todo mês no seu dinheiro',
+  orcamento: 'Quanto ainda dá para gastar em cada categoria',
+}
 
 type Janela =
   | { tipo: 'saldos' }
@@ -69,6 +80,7 @@ export function FinancasTela() {
   const livro = useFinancas()
   useLancarFixos(hoje)
   const [visao, setVisao] = useState<Visao>('mensal')
+  const [lente, setLente] = useState<Lente>('resumo')
   // Enquanto a pessoa não navega, acompanha o mês atual.
   const [escolhido, setEscolhido] = useState<string | null>(null)
   const [janela, setJanela] = useState<Janela | null>(null)
@@ -131,13 +143,14 @@ export function FinancasTela() {
 
   function abrirMes(novo: string) {
     setVisao('mensal')
+    setLente('resumo')
     irPara(novo)
   }
 
   return (
     <PaginaModulo
       titulo={<TituloPeriodo visao={visao} mes={mes} mesAtual={mesAtual} anos={anos} aoEscolher={irPara} />}
-      descricao={visao === 'mensal' ? 'Seu dinheiro neste mês' : 'Seu dinheiro neste ano'}
+      descricao={DESCRICOES[lente] || (visao === 'mensal' ? 'Seu dinheiro neste mês' : 'Seu dinheiro neste ano')}
       acoes={
         <>
           {!noPeriodoAtual && (
@@ -149,7 +162,11 @@ export function FinancasTela() {
             color="primary"
             value={visao}
             aria-label="Período das finanças"
-            onChange={(_, nova: Visao | null) => nova && setVisao(nova)}
+            onChange={(_, nova: Visao | null) => {
+              if (!nova) return
+              setVisao(nova)
+              if (nova === 'anual') setLente('resumo')
+            }}
           >
             <ToggleButton value="mensal" sx={{ px: 2 }}>
               Mensal
@@ -189,6 +206,21 @@ export function FinancasTela() {
       }
     >
       <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2.5 }}>
+        <Tabs
+          value={lente}
+          onChange={(_, nova: Lente) => {
+            setLente(nova)
+            if (nova !== 'resumo') setVisao('mensal')
+          }}
+          variant="scrollable"
+          allowScrollButtonsMobile
+          aria-label="O que ver"
+          sx={{ borderBottom: 1, borderColor: 'divider', minHeight: 44, '& .MuiTab-root': { minHeight: 44, fontWeight: 600, textTransform: 'none', fontSize: '0.95rem' } }}
+        >
+          <Tab value="resumo" label="Resumo" />
+          <Tab value="recorrencias" label="Recorrências" />
+          <Tab value="orcamento" label="Orçamento" />
+        </Tabs>
         <FaixaPeriodos
           visao={visao}
           mes={mes}
@@ -267,7 +299,13 @@ export function FinancasTela() {
             }
           />
         </Box>
-        {visao === 'mensal' ? (
+        {lente === 'recorrencias' ? (
+          <RecorrenciasTela livro={livro} mes={mes} hoje={hoje} />
+        ) : lente === 'orcamento' ? (
+          <Suspense fallback={null}>
+            <OrcamentoTela livro={livro} mes={mes} hoje={hoje} aoEditarLimites={() => setJanela({ tipo: 'limites' })} />
+          </Suspense>
+        ) : visao === 'mensal' ? (
           <MensalTela
             mes={mes}
             hoje={hoje}
