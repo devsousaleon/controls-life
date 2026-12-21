@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:" />
+    <title>Abrindo o Controls Life</title>
+    <style>
+      :root { color-scheme: dark; font-family: 'Segoe UI', system-ui, sans-serif; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: #1c2422; color: #e7efeb; user-select: none; }
+      body { display: grid; grid-template-rows: auto 1fr auto; padding: 18px 22px 22px; -webkit-app-region: drag; }
+      button { -webkit-app-region: no-drag; font: inherit; cursor: pointer; }
+      .topo { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #9fb3aa; }
+      .fechar { background: none; border: 0; color: #9fb3aa; width: 28px; height: 28px; border-radius: 6px; font-size: 18px; line-height: 1; }
+      .fechar:hover { background: #2b3633; color: #fff; }
+      main { display: grid; place-content: center; justify-items: center; text-align: center; gap: 12px; }
+      .logo { width: 76px; height: 76px; animation: pulso 2.4s ease-in-out infinite; }
+      .logo .olho { animation: olho 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      h1 { margin: 6px 0 0; font-size: 19px; font-weight: 600; }
+      p { margin: 0; color: #b5c6be; font-size: 13.5px; max-width: 340px; }
+      .barra { width: 260px; height: 6px; border-radius: 3px; background: #2b3633; overflow: hidden; }
+      .barra > div { height: 100%; background: #57c795; width: 35%; border-radius: 3px; animation: vai 1.3s ease-in-out infinite; }
+      .barra.medida > div { animation: none; transition: width .2s; }
+      .contagem { font-size: 12px; color: #9fb3aa; min-height: 16px; }
+      .acoes { display: flex; justify-content: center; gap: 10px; min-height: 36px; }
+      .acoes button { border-radius: 8px; padding: 7px 16px; border: 1px solid #3a4844; background: transparent; color: #e7efeb; }
+      .acoes button.principal { background: #57c795; border-color: #57c795; color: #10231b; font-weight: 600; }
+      .acoes button:hover { filter: brightness(1.1); }
+      [hidden] { display: none !important; }
+      @keyframes pulso { 50% { transform: translateY(-4px); } }
+      @keyframes olho { 0%, 60%, 100% { transform: translateX(0); } 30% { transform: translateX(-8px); } }
+      @keyframes vai { 0% { transform: translateX(-100%); } 100% { transform: translateX(290%); } }
+      @media (prefers-reduced-motion: reduce) { .logo, .logo .olho, .barra > div { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="topo">
+      <span id="versao"></span>
+      <button class="fechar" id="fechar" aria-label="Fechar">×</button>
+    </div>
+    <main>
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#26302d" />
+        <rect x="6" y="10" width="20" height="12" rx="6" fill="#57c795" />
+        <circle class="olho" cx="20" cy="16" r="4" fill="#1c2422" />
+      </svg>
+      <h1 id="titulo">Preparando o Controls Life</h1>
+      <p id="detalhe"></p>
+      <div class="barra" id="barra"><div></div></div>
+      <div class="contagem" id="contagem"></div>
+    </main>
+    <div class="acoes">
+      <button id="pular" hidden>Continuar sem atualizar</button>
+      <button id="tentar" class="principal" hidden>Tentar novamente</button>
+    </div>
+    <script src="abertura.js"></script>
+  </body>
+</html>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Divider, IconButton, ListItemText, Menu, MenuItem, SvgIcon, Tooltip } from '@mui/material'
 import { mostrarRetorno } from '../../compartilhado/funcionalidades/retorno'
 import { ARQUIVO } from '../../compartilhado/infraestrutura/formatoArquivo'
-import { escolherPasta, permitirPasta, usePasta } from '../../compartilhado/infraestrutura/pastaLocal'
+import { escolherPasta, mostrarPasta, permitirPasta, usePasta } from '../../compartilhado/infraestrutura/pastaLocal'
 
 function descreverSalvamento(salvoEm: Date | null) {
   if (!salvoEm) return 'Ainda não salvo'
@@ -29,7 +29,7 @@ export function BotaoPasta() {
 
   return (
     <>
-      <Tooltip title={`Pasta de dados: ${estado.nome}. ${situacao}.`}>
+      <Tooltip title={`Pasta de dados: ${estado.caminho ?? estado.nome}. ${situacao}.`}>
         <IconButton
           aria-label="Pasta de dados"
           aria-haspopup="menu"
@@ -51,11 +51,14 @@ export function BotaoPasta() {
       </Tooltip>
       <Menu anchorEl={ancora} open={Boolean(ancora)} onClose={() => setAncora(null)}>
         <MenuItem disabled sx={{ '&.Mui-disabled': { opacity: 1 } }}>
-          <ListItemText primary={`${estado.nome} / ${ARQUIVO}`} secondary={situacao} />
+          <ListItemText primary={`${estado.caminho ?? estado.nome} / ${ARQUIVO}`} secondary={situacao} />
         </MenuItem>
         <Divider />
         {estado.erro && (
           <MenuItem onClick={() => executar(permitirPasta)}>Tentar salvar de novo</MenuItem>
+        )}
+        {estado.caminho && (
+          <MenuItem onClick={() => executar(mostrarPasta)}>Abrir no Explorador de Arquivos</MenuItem>
         )}
         <MenuItem onClick={() => executar(escolherPasta)}>Trocar pasta…</MenuItem>
       </Menu>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Alert, Box, Button, Paper, Typography } from '@mui/material'
+import { desktop } from '../../compartilhado/infraestrutura/desktop'
 import { ARQUIVO } from '../../compartilhado/infraestrutura/formatoArquivo'
 import {
   escolherPasta,
@@ -49,12 +50,19 @@ export function ConfigurarPasta() {
 
         {estado.tipo === 'sem-permissao' && (
           <>
-            <Typography>
-              Seus dados estão na pasta <strong>{estado.nome}</strong>. O navegador pede sua
-              confirmação para abri-la de novo.
-            </Typography>
+            {desktop ? (
+              <Typography>
+                Não foi possível abrir a pasta <strong>{estado.nome}</strong>. Ela pode ter sido
+                movida, apagada ou estar num disco desconectado.
+              </Typography>
+            ) : (
+              <Typography>
+                Seus dados estão na pasta <strong>{estado.nome}</strong>. O navegador pede sua
+                confirmação para abri-la de novo.
+              </Typography>
+            )}
             <Button variant="contained" disabled={ocupado} onClick={() => executar(permitirPasta)}>
-              Abrir pasta {estado.nome}
+              {desktop ? 'Tentar de novo' : `Abrir pasta ${estado.nome}`}
             </Button>
             <Button disabled={ocupado} onClick={() => executar(escolherPasta)}>
               Escolher outra pasta

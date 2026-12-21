@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { mostrarRetorno } from '../funcionalidades/retorno'
 import { ehObjeto } from '../funcionalidades/tipos'
 import { gravarConfiguracao, lerConfiguracao } from './configuracao'
+import { desktop, type PastaDesktop } from './desktop'
 import { APP, ARQUIVO, VERSAO } from './formatoArquivo'
 
 const CHAVE_PASTA = 'pasta'
@@ -11,12 +12,33 @@ export type EstadoPasta =
   | { tipo: 'carregando' }
   | { tipo: 'sem-suporte' }
   | { tipo: 'sem-pasta' }
-  /** O navegador esqueceu a permissão; precisa de um clique para pedir de novo. */
+  /**
+   * No navegador: a permissão foi esquecida e precisa de um clique para pedir de novo.
+   * No aplicativo: a pasta salva não abriu (foi movida, apagada ou está sem acesso).
+   */
   | { tipo: 'sem-permissao'; nome: string }
-  | { tipo: 'pronta'; nome: string; salvando: boolean; erro: boolean; salvoEm: Date | null }
+  | {
+      tipo: 'pronta'
+      nome: string
+      /** Caminho completo, só no aplicativo para Windows. */
+      caminho?: string
+      salvando: boolean
+      erro: boolean
+      salvoEm: Date | null
+    }
+
+/** Onde os dados ficam: uma pasta do navegador ou uma pasta aberta pelo aplicativo. */
+interface Alvo {
+  nome: string
+  caminho?: string
+  ler(arquivo: string): Promise<{ texto: string; versao: number } | null>
+  escrever(arquivo: string, texto: string): Promise<number>
+  /** Pede o acesso de novo. Devolve false se a pessoa negou. */
+  permitir(): Promise<boolean>
+}
 
 let estado: EstadoPasta = { tipo: 'carregando' }
-let pasta: FileSystemDirectoryHandle | null = null
+let pasta: Alvo | null = null
 /** Dados de cada módulo, como estão no arquivo. */
 let conteudo: Record<string, unknown> = {}
 /** Texto lido do arquivo, para guardar uma cópia se algum módulo estiver danificado. */
@@ -55,9 +77,9 @@ function interpretar(texto: string): Leitura {
   return { tipo: 'invalida' }
 }
 
-async function lerArquivo(alvo: FileSystemDirectoryHandle) {
+async function lerArquivo(alvo: FileSystemDirectoryHandle, nome: string) {
   try {
-    const arquivo = await (await alvo.getFileHandle(ARQUIVO)).getFile()
+    const arquivo = await (await alvo.getFileHandle(nome)).getFile()
     return { texto: await arquivo.text(), versao: arquivo.lastModified }
   } catch (erro) {
     if (erro instanceof DOMException && erro.name === 'NotFoundError') return null
@@ -74,6 +96,22 @@ async function escreverArquivo(alvo: FileSystemDirectoryHandle, nome: string, te
   return (await arquivo.getFile()).lastModified
 }
 
+const alvoNavegador = (alvo: FileSystemDirectoryHandle): Alvo => ({
+  nome: alvo.name,
+  ler: (nome) => lerArquivo(alvo, nome),
+  escrever: (nome, texto) => escreverArquivo(alvo, nome, texto),
+  permitir: async () => (await alvo.requestPermission(LEITURA_E_ESCRITA)) === 'granted',
+})
+
+/** No aplicativo, quem lê e grava é o processo principal: sem pedir permissão a cada abertura. */
+const alvoDesktop = ({ nome, caminho }: PastaDesktop): Alvo => ({
+  nome,
+  caminho,
+  ler: (arquivo) => desktop!.pasta.ler(caminho, arquivo),
+  escrever: (arquivo, texto) => desktop!.pasta.escrever(caminho, arquivo, texto),
+  permitir: async () => true,
+})
+
 /** Guarda o arquivo como estava, uma vez por leitura, antes de seguir com dados vazios. */
 async function guardarCopia(texto: string) {
   if (!pasta || copiaGuardada) return
@@ -81,7 +119,7 @@ async function guardarCopia(texto: string) {
   const carimbo = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')
   const nome = `controls-life.danificado-${carimbo}.json`
   try {
-    await escreverArquivo(pasta, nome, texto)
+    await pasta.escrever(nome, texto)
     mostrarRetorno(`Parte dos dados da pasta estava danificada. Uma cópia foi salva em ${nome}.`)
   } catch {
     mostrarRetorno('Parte dos dados da pasta estava danificada e não foi possível guardar uma cópia.')
@@ -106,7 +144,7 @@ async function gravar() {
   while (pendente && pasta) {
     pendente = false
     try {
-      versaoConhecida = await escreverArquivo(pasta, ARQUIVO, gerarTexto())
+      versaoConhecida = await pasta.escrever(ARQUIVO, gerarTexto())
     } catch {
       // Fica pendente: sai na próxima mudança ou em "Tentar de novo".
       pendente = true
@@ -123,14 +161,22 @@ function agendarGravacao() {
   void gravar()
 }
 
+/** Termina as gravações em andamento. O aplicativo chama antes de fechar a janela. */
+async function aguardarGravacoes() {
+  if (pendente && !gravando) await gravar()
+  while (gravando) await new Promise((resolver) => setTimeout(resolver, 50))
+}
+
 // ---------- Conexão ----------
 
 /**
  * Passa a usar a pasta. Se ela já tem um arquivo do Controls Life, os dados vêm dele;
  * se não, o arquivo é criado com os dados atuais (vazios na primeira vez).
  */
-export async function abrirPasta(alvo: FileSystemDirectoryHandle) {
-  const lido = await lerArquivo(alvo)
+export const abrirPasta = (alvo: FileSystemDirectoryHandle) => abrirAlvo(alvoNavegador(alvo))
+
+async function abrirAlvo(alvo: Alvo) {
+  const lido = await alvo.ler(ARQUIVO)
   const leitura: Leitura = lido ? interpretar(lido.texto) : { tipo: 'vazia' }
 
   pasta = alvo
@@ -145,7 +191,8 @@ export async function abrirPasta(alvo: FileSystemDirectoryHandle) {
   ouvintesDados.forEach((avisar) => avisar())
   definirEstado({
     tipo: 'pronta',
-    nome: alvo.name,
+    nome: alvo.nome,
+    caminho: alvo.caminho,
     salvando: false,
     erro: false,
     salvoEm: leitura.tipo === 'ok' ? new Date(lido!.versao) : null,
@@ -157,6 +204,7 @@ export async function abrirPasta(alvo: FileSystemDirectoryHandle) {
 
 /** Confere a pasta guardada na última visita. Chamada uma vez, ao abrir o sistema. */
 export async function iniciarPasta() {
+  if (desktop) return iniciarPastaDesktop()
   if (!window.showDirectoryPicker) return definirEstado({ tipo: 'sem-suporte' })
 
   window.addEventListener('focus', recarregarSeMudou)
@@ -171,7 +219,7 @@ export async function iniciarPasta() {
     if ((await guardada.queryPermission(LEITURA_E_ESCRITA)) === 'granted') {
       await abrirPasta(guardada)
     } else {
-      pasta = guardada
+      pasta = alvoNavegador(guardada)
       definirEstado({ tipo: 'sem-permissao', nome: guardada.name })
     }
   } catch {
@@ -179,8 +227,41 @@ export async function iniciarPasta() {
   }
 }
 
+async function iniciarPastaDesktop() {
+  // No Electron, cancelar o beforeunload trava o fechamento; o aplicativo chama esta função antes.
+  window.controlsLifeAntesDeFechar = aguardarGravacoes
+  window.addEventListener('focus', recarregarSeMudou)
+  document.addEventListener('visibilitychange', recarregarSeMudou)
+
+  const salva = await desktop!.pasta.salva().catch(() => null)
+  if (!salva) return definirEstado({ tipo: 'sem-pasta' })
+  pasta = alvoDesktop(salva)
+  try {
+    await abrirAlvo(pasta)
+  } catch {
+    definirEstado({ tipo: 'sem-permissao', nome: salva.nome })
+  }
+}
+
 /** Abre o seletor de pastas. Devolve uma mensagem de erro, ou null. */
 export async function escolherPasta(): Promise<string | null> {
+  if (desktop) {
+    let escolhida: PastaDesktop | null
+    try {
+      escolhida = await desktop.pasta.escolher()
+    } catch {
+      return 'Não foi possível abrir o seletor de pastas.'
+    }
+    if (!escolhida) return null // Cancelado.
+    try {
+      await abrirAlvo(alvoDesktop(escolhida))
+      await desktop.pasta.usar(escolhida.caminho)
+      return null
+    } catch {
+      return 'Não foi possível usar esta pasta. Escolha outra.'
+    }
+  }
+
   let escolhida: FileSystemDirectoryHandle
   try {
     escolhida = await window.showDirectoryPicker!({ id: APP, mode: 'readwrite', startIn: 'documents' })
@@ -200,14 +281,14 @@ export async function escolherPasta(): Promise<string | null> {
 export async function permitirPasta(): Promise<string | null> {
   if (!pasta) return escolherPasta()
   try {
-    if ((await pasta.requestPermission(LEITURA_E_ESCRITA)) !== 'granted') {
+    if (!(await pasta.permitir())) {
       return 'Sem permissão, o sistema não consegue ler nem salvar os dados.'
     }
     if (estado.tipo === 'pronta') {
       pendente = true
       await gravar()
     } else {
-      await abrirPasta(pasta)
+      await abrirAlvo(pasta)
     }
     return null
   } catch {
@@ -215,11 +296,22 @@ export async function permitirPasta(): Promise<string | null> {
   }
 }
 
+/** Abre a pasta de dados no Explorador de Arquivos. Só no aplicativo. */
+export async function mostrarPasta(): Promise<string | null> {
+  if (!desktop || !pasta?.caminho) return null
+  try {
+    await desktop.pasta.mostrar(pasta.caminho)
+    return null
+  } catch {
+    return 'Não foi possível abrir a pasta no Explorador de Arquivos.'
+  }
+}
+
 /** Traz mudanças feitas no arquivo por outra aba ou programa, ao voltar para esta aba. */
 async function recarregarSeMudou() {
   if (document.hidden || !pasta || estado.tipo !== 'pronta' || gravando || pendente) return
   try {
-    const lido = await lerArquivo(pasta)
+    const lido = await pasta.ler(ARQUIVO)
     if (!lido || lido.versao === versaoConhecida || gravando || pendente) return
     const leitura = interpretar(lido.texto)
     if (leitura.tipo !== 'ok') return

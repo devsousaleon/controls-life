@@ -1,5 +1,6 @@
 import { Suspense, useEffect } from 'react'
 import { CssBaseline, ThemeProvider } from '@mui/material'
+import { BotaoAtualizacao } from './atualizacao/BotaoAtualizacao'
 import { BotaoBackup } from './backup/design/BotaoBackup'
 import { BotaoCor } from './design/BotaoCor'
 import { BotaoTema } from './design/BotaoTema'
@@ -46,6 +47,7 @@ function Sistema() {
               <BotaoTema />
               <BotaoPasta />
               <BotaoBackup />
+              <BotaoAtualizacao />
             </div>
           </div>
           <SwitchModulos ativo={id} />

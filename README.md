@@ -13,10 +13,45 @@ npm run dev
 - `npm test` roda os testes das regras
 - `npm run build` verifica os tipos e gera a versão de produção em `frontend/dist/`
 
+## Aplicativo para Windows (Electron)
+
+O mesmo sistema roda como aplicativo, com o Chromium do Electron por trás. Na raiz do projeto:
+
+```
+npm install
+npm run desktop        # compila a interface e abre o aplicativo
+npm run desktop:dev    # abre o aplicativo sobre o Vite, recarregando ao salvar
+npm run test:desktop   # testes do lado desktop (pasta de dados e contrato da Release)
+```
+
+- A interface é servida pelo protocolo próprio `controls-life://app/`, então o armazenamento do
+  navegador (tema, cor) fica estável entre versões. O perfil fica em `%APPDATA%\Controls Life`.
+- No aplicativo, a pasta de dados é lida e gravada pelo processo principal (`desktop/pasta-dados.cjs`):
+  a pasta escolhida abre direto na próxima vez, sem pedir permissão de novo. O formato do
+  `controls-life.json` é o mesmo do navegador.
+- Ao fechar, a janela espera as gravações pendentes terminarem.
+
+### Atualização pelo GitHub
+
+Na abertura, o `ControlsLife.exe` portátil consulta a última Release do repositório
+(`devsousaleon/controls-life` por padrão). Se houver versão mais nova, baixa, confere tamanho e
+SHA-256, troca o executável e reinicia. Se a nova versão não abrir em até 2 minutos, a anterior volta
+(fica uma cópia `ControlsLife.previous.exe` ao lado). O botão **Atualizações** no topo mostra a versão,
+procura atualizações, liga/desliga a verificação na abertura e configura repositório e token (para
+repositório privado, um token com `Contents: read`, guardado criptografado pelo Windows).
+
+Para publicar uma versão:
+
+1. Suba o `version` do `package.json` da raiz (ex.: `0.2.0`).
+2. `npm run release:windows` gera em `dist/` o `ControlsLife.exe` e o `controls-life-update.json`.
+3. Crie no GitHub a Release `v0.2.0` (não pré-lançamento) e anexe os dois arquivos.
+
 ## Estrutura
 
 ```
 controls-life/
+├── desktop/                     aplicativo Electron: janela, pasta de dados e atualização
+├── tools/                       geração do executável, da Release e do ícone
 ├── docs/ideias/                 imagens das telas planejadas
 └── frontend/src/
     ├── app/                     início da aplicação

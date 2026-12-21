@@ -1,0 +1,40 @@
+{
+  "name": "controls-life",
+  "productName": "Controls Life",
+  "version": "0.1.0",
+  "description": "Controls Life para Windows",
+  "author": "Leonardo Sousa",
+  "private": true,
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "postinstall": "npm --prefix frontend install",
+    "build:ui": "npm --prefix frontend run build",
+    "desktop": "npm run build:ui && electron .",
+    "desktop:dev": "node tools/desktop-dev.cjs",
+    "icone": "electron tools/gerar-icone.cjs",
+    "test:desktop": "node --test tools/desktop.test.cjs",
+    "release:prepare": "node tools/preparar-release.cjs",
+    "release:windows": "node tools/gerar-release.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.2.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "local.controlslife.desktop",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "package.json",
+      "desktop/**/*",
+      "frontend/dist/**/*"
+    ],
+    "win": {
+      "icon": "desktop/icone.ico"
+    },
+    "portable": {
+      "artifactName": "ControlsLife.exe"
+    }
+  }
+}
