@@ -59,6 +59,7 @@ export function RotinaTela() {
 
   return (
     <PaginaModulo
+      visao={visao}
       titulo={tituloDa(visao, dia)}
       descricao={
         visao === 'dia'

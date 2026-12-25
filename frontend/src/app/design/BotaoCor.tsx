@@ -1,34 +1,16 @@
-import { useState } from 'react'
-import { Box, ButtonBase, IconButton, Popover, Tooltip, Typography } from '@mui/material'
+import { Box, ButtonBase, Typography } from '@mui/material'
 import { IconePaleta } from '../../compartilhado/design/icones'
+import { BotaoSubmenu } from './BotaoSubmenu'
 import { CORES_DO_SISTEMA, escolherCor, useCor } from './cor'
 
 /** Troca a cor de destaque de todo o sistema. */
 export function BotaoCor() {
   const atual = useCor()
-  const [ancora, setAncora] = useState<HTMLElement | null>(null)
 
   return (
-    <>
-      <Tooltip title="Cor do sistema">
-        <IconButton
-          aria-label="Cor do sistema"
-          aria-haspopup="dialog"
-          onClick={(e) => setAncora(e.currentTarget)}
-        >
-          <IconePaleta />
-        </IconButton>
-      </Tooltip>
-      <Popover
-        open={ancora !== null}
-        anchorEl={ancora}
-        onClose={() => setAncora(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'center' }}
-        slotProps={{ paper: { role: 'dialog', 'aria-label': 'Cor do sistema', sx: { p: 2, mt: 1, borderRadius: '14px' } } }}
-      >
-        <Typography sx={{ fontWeight: 600, mb: 1 }}>Cor do sistema</Typography>
-        <Box sx={{ display: 'flex', gap: 0.5 }}>
+    <BotaoSubmenu nome="Cor do sistema" icone={<IconePaleta />}>
+      {() => (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
           {CORES_DO_SISTEMA.map(({ id, nome, claro, escuro }) => (
             <ButtonBase
               key={id}
@@ -66,7 +48,7 @@ export function BotaoCor() {
             </ButtonBase>
           ))}
         </Box>
-      </Popover>
-    </>
+      )}
+    </BotaoSubmenu>
   )
 }

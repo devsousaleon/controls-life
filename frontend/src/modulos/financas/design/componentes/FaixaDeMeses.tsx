@@ -4,11 +4,13 @@ import { dataDaChave } from '../../../../compartilhado/funcionalidades/tempo'
 interface Props {
   ano: string
   mesAtual: string
-  aoAbrirMes: (mes: string) => void
+  /** null mostra o ano inteiro. */
+  escolhido: string | null
+  aoEscolher: (mes: string | null) => void
 }
 
-/** Os meses do ano. Clicar em um abre a visão mensal dele. */
-export function FaixaDeMeses({ ano, mesAtual, aoAbrirMes }: Props) {
+/** Os meses do ano. Clicar em um mostra só ele; clicar de novo volta para o ano inteiro. */
+export function FaixaDeMeses({ ano, mesAtual, escolhido, aoEscolher }: Props) {
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(4, 1fr)', md: 'repeat(12, 1fr)' }, gap: 0.5 }}>
       {Array.from({ length: 12 }, (_, i) => {
@@ -17,9 +19,10 @@ export function FaixaDeMeses({ ano, mesAtual, aoAbrirMes }: Props) {
         return (
           <ButtonBase
             key={mes}
-            aria-label={`Abrir ${data.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}`}
+            aria-label={data.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}
+            aria-pressed={mes === escolhido}
             disabled={mes > mesAtual}
-            onClick={() => aoAbrirMes(mes)}
+            onClick={() => aoEscolher(mes === escolhido ? null : mes)}
             sx={{
               py: 1.25,
               borderRadius: '10px',
@@ -29,7 +32,9 @@ export function FaixaDeMeses({ ano, mesAtual, aoAbrirMes }: Props) {
               fontSize: '0.9375rem',
               fontWeight: 600,
               transition: 'background-color 160ms, transform 160ms',
-              '&:hover, &:focus-visible': { bgcolor: 'action.hover', transform: 'translateY(-2px)' },
+              color: mes === escolhido ? 'primary.contrastText' : 'text.primary',
+              bgcolor: mes === escolhido ? 'primary.main' : 'transparent',
+              '&:hover, &:focus-visible': { bgcolor: mes === escolhido ? 'primary.main' : 'action.hover', transform: 'translateY(-2px)' },
               '&:disabled': { opacity: 0.35 },
             }}
           >

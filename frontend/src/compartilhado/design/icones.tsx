@@ -75,3 +75,7 @@ export const IconeLixeira = criarIcone(<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8
 export const IconeSetaEsquerda = criarIcone(<path d="M14.5 6l-6 6 6 6" />)
 export const IconeSetaDireita = criarIcone(<path d="M9.5 6l6 6-6 6" />)
 export const IconeSetaBaixo = criarIcone(<path d="M7 10l5 5 5-5" />)
+export const IconeSalvar = criarIcone(<path d="M12 3.5v10.5M7.5 9.5 12 14l4.5-4.5M4 16v2.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V16" />)
+export const IconeRecuperar = criarIcone(<path d="M12 14V3.5M7.5 8 12 3.5 16.5 8M4 16v2.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V16" />)
+export const IconePasta = criarIcone(<path d="M3.5 7.5v10a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V9.5a2 2 0 0 0-2-2H12l-2-2.5H5.5a2 2 0 0 0-2 2z" />)
+export const IconeAjustes = criarIcone(<path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5" />)

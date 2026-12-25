@@ -67,6 +67,15 @@ guardado em `<módulo>.corrompido.json`, e o programa avisa e oferece baixar a c
 Tema, cor do sistema e valores ocultos são preferências da interface: ficam no `localStorage` e não
 entram no backup.
 
+## Animações
+
+- `compartilhado/design/digitacao.ts` mostra os textos como se fossem digitados ao abrir uma tela. Usa a
+  CSS Custom Highlight API: só pinta o texto, sem mexer no conteúdo da página.
+- `compartilhado/design/efeitoClique.ts` anima todos os botões a partir de um único ouvinte.
+- `SinalConcluido` aparece quando `mostrarRetorno` recebe uma ação que pode ser desfeita. É só visual: os
+  dados já foram gravados quando ele começa.
+- Todas respeitam a opção do sistema de reduzir animações.
+
 ## Categorias
 
 Em Finanças, **Categorias** cria, renomeia e remove as categorias de cada tipo, que ficam salvas em

@@ -3,7 +3,7 @@ import { criarCategoria, removerCategoria, renomearCategoria, usoDasCategorias }
 import { formatarDecimal, lerDinheiro } from '../dominio/dinheiro'
 import { diasDoMes, diaVizinho, intervaloDoMes, lancamentosEntre, moverIntervalo, ultimosDias } from '../dominio/periodo'
 import { adicionar, ajustarSaldos, dataNoMes, editar, encerrarFixo, excluir, lancarFixos } from '../dominio/livro'
-import { gastosPorCategoria, lancamentosDe, passaNoFiltro, resumir, resumoPorMes, saldosAtuais } from '../dominio/resumo'
+import { filtrarCategoria, filtrarTipo, gastosPorCategoria, lancamentosDe, passaNoFiltro, passaNosFiltros, resumir, SEM_FILTRO, resumoPorMes, saldosAtuais } from '../dominio/resumo'
 import { CATEGORIAS_INICIAIS, DADOS_INICIAIS, type CamposLancamento, type Livro, type TipoLancamento } from '../dominio/tipos'
 import { gerarCsv } from '../funcionalidades/exportarCsv'
 import { validarCategoria } from '../validacao/validarCategoria'
@@ -96,6 +96,24 @@ describe('dias e intervalos', () => {
     expect(passam('investido')).toEqual(['investimento', 'resgate'])
     expect(passam('gasto')).toEqual(['gasto'])
     expect(passam('todos')).toHaveLength(4)
+  })
+})
+
+describe('filtro por categoria', () => {
+  it('vale só para gastos da categoria', () => {
+    const filtro = filtrarCategoria(SEM_FILTRO, 'Outros')
+    expect(passaNosFiltros({ tipo: 'gasto', categoria: 'Outros' }, filtro)).toBe(true)
+    expect(passaNosFiltros({ tipo: 'ganho', categoria: 'Outros' }, filtro)).toBe(false)
+    expect(passaNosFiltros({ tipo: 'gasto', categoria: 'Lazer' }, filtro)).toBe(false)
+    expect(passaNosFiltros({ tipo: 'ganho', categoria: 'Outros' }, SEM_FILTRO)).toBe(true)
+  })
+
+  it('tipo e categoria que não combinam não ficam juntos', () => {
+    const lazer = filtrarCategoria(SEM_FILTRO, 'Lazer')
+    expect(filtrarTipo(lazer, 'gasto')).toEqual({ tipo: 'gasto', categoria: 'Lazer' })
+    expect(filtrarTipo(lazer, 'ganho')).toEqual({ tipo: 'ganho', categoria: null })
+    expect(filtrarCategoria(filtrarTipo(SEM_FILTRO, 'ganho'), 'Lazer')).toEqual({ tipo: 'todos', categoria: 'Lazer' })
+    expect(filtrarCategoria(filtrarTipo(SEM_FILTRO, 'ganho'), null)).toEqual({ tipo: 'ganho', categoria: null })
   })
 })
 

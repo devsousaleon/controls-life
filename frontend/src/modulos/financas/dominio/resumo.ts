@@ -20,6 +20,32 @@ export const passaNoFiltro = ({ tipo }: Pick<Lancamento, 'tipo'>, filtro: Filtro
   tipo === filtro ||
   (filtro === 'investido' && (tipo === 'investimento' || tipo === 'resgate'))
 
+/** O que a pessoa clicou no resumo e em "Com o que gastei". Categoria null mostra todas. */
+export interface Filtro {
+  tipo: FiltroTipo
+  categoria: string | null
+}
+
+export const SEM_FILTRO: Filtro = { tipo: 'todos', categoria: null }
+
+/** A categoria vale só para gastos: o mesmo nome pode existir em outro tipo. */
+export const passaNosFiltros = (lancamento: Pick<Lancamento, 'tipo' | 'categoria'>, { tipo, categoria }: Filtro) =>
+  passaNoFiltro(lancamento, tipo) &&
+  (categoria === null || (lancamento.tipo === 'gasto' && lancamento.categoria === categoria))
+
+const combinam = (tipo: FiltroTipo) => tipo === 'todos' || tipo === 'gasto'
+
+/** Os dois filtros juntos nunca se anulam: escolher um tira o outro se não combinarem. */
+export const filtrarTipo = ({ categoria }: Filtro, tipo: FiltroTipo): Filtro => ({
+  tipo,
+  categoria: combinam(tipo) ? categoria : null,
+})
+
+export const filtrarCategoria = ({ tipo }: Filtro, categoria: string | null): Filtro => ({
+  tipo: categoria === null || combinam(tipo) ? tipo : 'todos',
+  categoria,
+})
+
 /** Quanto há em caixa e investido depois de todos os lançamentos. */
 export function saldosAtuais({ inicial, lancamentos }: Pick<Livro, 'inicial' | 'lancamentos'>): Saldos {
   return lancamentos.reduce(

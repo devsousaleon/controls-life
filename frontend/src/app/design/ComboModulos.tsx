@@ -3,6 +3,14 @@ import { Box, ButtonBase, Menu, MenuItem, Typography } from '@mui/material'
 import { IconeSetaBaixo } from '../../compartilhado/design/icones'
 import { modulos, type Modulo } from '../navegacao/modulos'
 
+/** Os módulos entram um depois do outro. */
+const CASCATA = {
+  '@keyframes cascata': {
+    from: { opacity: 0, transform: 'translateY(-18px) scale(0.94)' },
+  },
+  animation: 'cascata 320ms cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards',
+} as const
+
 function Logo({ modulo, ativo }: { modulo: Modulo; ativo: boolean }) {
   return (
     <Box
@@ -62,7 +70,7 @@ export function ComboModulos({ ativo }: { ativo: Modulo }) {
           list: { 'aria-label': 'Módulos', sx: { p: 1, display: 'grid', gap: 0.5 } },
         }}
       >
-        {modulos.map((modulo) => (
+        {modulos.map((modulo, ordem) => (
           <MenuItem
             key={modulo.id}
             component="a"
@@ -70,7 +78,7 @@ export function ComboModulos({ ativo }: { ativo: Modulo }) {
             selected={modulo.id === ativo.id}
             aria-current={modulo.id === ativo.id ? 'page' : undefined}
             onClick={() => setAncora(null)}
-            sx={{ gap: 1.5, borderRadius: '11px', py: 1, whiteSpace: 'normal' }}
+            sx={{ ...CASCATA, animationDelay: `${80 + ordem * 130}ms`, gap: 1.5, borderRadius: '11px', py: 1, whiteSpace: 'normal' }}
           >
             <Logo modulo={modulo} ativo={modulo.id === ativo.id} />
             <Box component="span">

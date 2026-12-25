@@ -5,18 +5,35 @@ import type { Lancamento } from '../../dominio/tipos'
 import { CORES } from '../cores'
 import { BarrasHorizontais } from './BarrasHorizontais'
 
-export function CartaoCategorias({ lancamentos }: { lancamentos: Lancamento[] }) {
+interface Props {
+  lancamentos: Lancamento[]
+  escolhida: string | null
+  /** Clicar de novo na mesma categoria devolve null. */
+  aoEscolher: (categoria: string | null) => void
+}
+
+export function CartaoCategorias({ lancamentos, escolhida, aoEscolher }: Props) {
   const categorias = gastosPorCategoria(lancamentos)
 
   return (
     <Cartao>
-      <Typography variant="h2" sx={{ mb: 2 }}>
-        Com o que gastei
-      </Typography>
+      <Typography variant="h2">Com o que gastei</Typography>
       {categorias.length > 0 ? (
-        <BarrasHorizontais barras={categorias.map((c) => ({ ...c, cor: CORES.gastos }))} />
+        <>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>
+            Clique em uma categoria para filtrar os lançamentos
+          </Typography>
+          <BarrasHorizontais
+            barras={categorias.map((c) => ({
+              ...c,
+              cor: CORES.gastos,
+              ativa: c.nome === escolhida,
+              aoClicar: () => aoEscolher(c.nome === escolhida ? null : c.nome),
+            }))}
+          />
+        </>
       ) : (
-        <Typography color="textSecondary">Nenhum gasto registrado neste período.</Typography>
+        <Typography color="textSecondary" sx={{ mt: 1.5 }}>Nenhum gasto registrado neste período.</Typography>
       )}
     </Cartao>
   )

@@ -27,7 +27,10 @@
 }
 
 .ferramentas {
+  position: relative;
   display: flex;
+  /* Espaço para os ícones crescerem sem sair do painel. */
+  margin-inline: 0.5rem 1rem;
 }
 
 .pagina {
@@ -153,6 +156,171 @@
 @media (prefers-reduced-motion: reduce) {
   .fundo__luz,
   .fundo__anel {
+    animation: none;
+  }
+}
+
+/* Efeito de dock: o tamanho e a posição vêm do componente Dock. */
+.ferramentas > button {
+  transition:
+    transform 110ms ease-out,
+    background-color 150ms;
+}
+
+.ferramentas > button:hover {
+  z-index: 1;
+}
+
+.painel > .marca,
+.painel > button {
+  transition: transform 160ms ease-out;
+}
+
+.painel > .marca:hover,
+.painel > button:hover {
+  transform: scale(1.05);
+}
+
+/* Olho do botão de ocultar valores. */
+.olho__risco {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 450ms ease-in-out;
+}
+
+.olho__risco--ativo {
+  stroke-dashoffset: 0;
+}
+
+.olho__pupila {
+  transform-origin: center;
+  transition: transform 450ms ease-in-out;
+}
+
+.olho__pupila--fechada {
+  transform: scale(0.45);
+}
+
+/* Textos que aparecem como se fossem digitados. Veja compartilhado/design/digitacao.ts. */
+::highlight(por-digitar) {
+  color: transparent;
+}
+
+::highlight(cursor-digitacao) {
+  color: transparent;
+  background-color: var(--mui-palette-primary-main);
+}
+
+/* Anel que sai do ponto do clique. */
+.anel-clique {
+  position: fixed;
+  z-index: 2000;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border: 3px solid var(--mui-palette-primary-main);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: anel-clique 480ms ease-out forwards;
+}
+
+@keyframes anel-clique {
+  from {
+    opacity: 0.9;
+    transform: scale(0.15);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+/* Sinal de concluído, no meio da tela. */
+.concluido {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1900;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  width: 10.5rem;
+  margin: -5.5rem 0 0 -5.25rem;
+  padding: 1.25rem 1rem 1rem;
+  border: 1px solid var(--mui-palette-divider);
+  border-radius: 22px;
+  background: var(--mui-palette-background-paper);
+  color: var(--mui-palette-text-primary);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 30%);
+  pointer-events: none;
+  animation: concluido 1900ms ease-out forwards;
+}
+
+.concluido__anel {
+  width: 6rem;
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.concluido__trilho {
+  stroke: var(--mui-palette-divider);
+}
+
+.concluido__progresso {
+  stroke: var(--mui-palette-primary-main);
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+
+.concluido__sinal {
+  stroke: var(--mui-palette-primary-main);
+  stroke-width: 8;
+  stroke-dasharray: 1;
+  animation: desenhar 320ms ease-out both;
+}
+
+.concluido--pronto .concluido__anel {
+  animation: comemorar 420ms ease-out;
+}
+
+.concluido__texto {
+  font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes concluido {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  9%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes desenhar {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes comemorar {
+  45% {
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .concluido {
     animation: none;
   }
 }

@@ -1,5 +1,6 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Alert, Box, Button } from '@mui/material'
+import { movimentoReduzido } from '../../../compartilhado/design/movimento'
 import { Indicador } from '../../../compartilhado/design/Indicador'
 import { PaginaModulo } from '../../../compartilhado/design/PaginaModulo'
 import { dataDaChave, formatarData, somarMeses } from '../../../compartilhado/funcionalidades/tempo'
@@ -13,7 +14,7 @@ import {
   type Intervalo,
   type Visao,
 } from '../dominio/periodo'
-import { resumir, resumoPorMes, saldosAtuais, type FiltroTipo } from '../dominio/resumo'
+import { lancamentosDe, resumir, resumoPorMes, saldosAtuais, SEM_FILTRO, type Filtro } from '../dominio/resumo'
 import type { Lancamento } from '../dominio/tipos'
 import { useFinancas, useLancarFixos } from '../funcionalidades/useFinancas'
 import { useReais } from '../funcionalidades/useReais'
@@ -26,6 +27,7 @@ import { GrupoPeriodo } from './componentes/GrupoPeriodo'
 import { ImportarDialog } from './componentes/ImportarDialog'
 import { LancamentoDialog } from './componentes/LancamentoDialog'
 import { SaldosDialog } from './componentes/SaldosDialog'
+import { MesDoAno } from './telas/anual/MesDoAno'
 import { MensalTela } from './telas/mensal/MensalTela'
 
 // Carregada só ao abrir, porque traz a biblioteca de gráficos.
@@ -51,7 +53,9 @@ export function FinancasTela() {
   /** Dia escolhido na faixa. null mostra o mês inteiro. */
   const [diaEscolhido, setDiaEscolhido] = useState<string | null>(null)
   const [livre, setLivre] = useState<Intervalo | null>(null)
-  const [filtro, setFiltro] = useState<FiltroTipo>('todos')
+  /** Mês escolhido na visão anual. null mostra o ano inteiro. */
+  const [mesDoAno, setMesDoAno] = useState<string | null>(null)
+  const [filtro, setFiltro] = useState<Filtro>(SEM_FILTRO)
   const [janela, setJanela] = useState<Janela | null>(null)
 
   const mesAtual = hoje.slice(0, 7)
@@ -67,7 +71,9 @@ export function FinancasTela() {
           ? { inicio: dia, fim: dia }
           : intervaloDoMes(mes)
 
-  const lancamentos = lancamentosEntre(livro.lancamentos, intervalo)
+  const mesFiltrado = visao === 'anual' ? mesDoAno : null
+  const doIntervalo = lancamentosEntre(livro.lancamentos, intervalo)
+  const lancamentos = mesFiltrado ? lancamentosDe(doIntervalo, mesFiltrado) : doIntervalo
   const { ganhos, gastos } = resumir(lancamentos)
   const saldos = saldosAtuais(livro)
   // Com um dia escolhido, as caixas mostram como estava no fim dele.
@@ -77,7 +83,19 @@ export function FinancasTela() {
   const semDados =
     livro.lancamentos.length === 0 && livro.inicial.caixa === 0 && livro.inicial.investido === 0
   const quando = dia && dia !== hoje ? `em ${diaCurto(dia)}` : 'hoje'
-  const nomeDoPeriodo = { mensal: dia ? 'no dia' : 'no mês', anual: 'no ano', periodo: 'no período' }[visao]
+  const nomeDoPeriodo = {
+    mensal: dia ? 'no dia' : 'no mês',
+    anual: mesFiltrado ? 'no mês' : 'no ano',
+    periodo: 'no período',
+  }[visao]
+
+  // Leva até o gráfico, para o detalhe do mês aparecer logo abaixo dele.
+  useEffect(() => {
+    if (!mesFiltrado) return
+    document
+      .getElementById('grafico-anual')
+      ?.scrollIntoView({ behavior: movimentoReduzido() ? 'auto' : 'smooth', block: 'start' })
+  }, [mesFiltrado])
 
   function abrirMes(novo: string) {
     setVisao('mensal')
@@ -96,6 +114,7 @@ export function FinancasTela() {
       setLivre(moverIntervalo(intervalo, sentido, hoje))
       return
     }
+    setMesDoAno(null)
     const novo = somarMeses(mes, visao === 'mensal' ? sentido : 12 * sentido)
     setEscolhido(novo >= mesAtual ? null : novo)
     setDiaEscolhido(null)
@@ -106,6 +125,7 @@ export function FinancasTela() {
 
   function voltar() {
     if (dia) return { nome: 'Ver o mês inteiro', aoClicar: () => setDiaEscolhido(null) }
+    if (mesFiltrado) return { nome: 'Ver o ano inteiro', aoClicar: () => setMesDoAno(null) }
     if (noPeriodoAtual) return undefined
     return visao === 'periodo'
       ? { nome: 'Voltar para hoje', aoClicar: () => setLivre(ultimosDias(diasNoIntervalo(intervalo), hoje)) }
@@ -113,7 +133,7 @@ export function FinancasTela() {
   }
 
   function detalheDosGastos(): string {
-    if (visao === 'anual') {
+    if (visao === 'anual' && !mesFiltrado) {
       const meses = resumoPorMes(lancamentos, ano).filter((m) => m.temRegistro).length
       return meses > 0
         ? `Média de ${reais(Math.round(gastos / meses))} por mês com registros`
@@ -130,9 +150,32 @@ export function FinancasTela() {
       : visao === 'anual'
         ? ano
         : `${diaCurto(intervalo.inicio)} a ${diaCurto(intervalo.fim)}`
+  const nomeDoMesFiltrado =
+    mesFiltrado && formatarData(dataDaChave(`${mesFiltrado}-01`), { month: 'long', year: 'numeric' })
+
+  const detalhe = (extra?: ReactNode) => (
+    <MensalTela
+      key={visao}
+      nomeDoPeriodo={nomeDoPeriodo}
+      arquivo={
+        visao === 'periodo'
+          ? `${intervalo.inicio}-a-${intervalo.fim}`
+          : visao === 'anual'
+            ? (mesFiltrado ?? ano)
+            : (dia ?? mes)
+      }
+      lancamentos={lancamentos}
+      fixos={visao === 'anual' ? [] : livro.fixos}
+      filtro={filtro}
+      aoFiltrar={setFiltro}
+      aoEditar={(lancamento) => setJanela({ tipo: 'lancamento', lancamento })}
+      extra={extra}
+    />
+  )
 
   return (
     <PaginaModulo
+      visao={visao}
       titulo="Finanças"
       descricao={`Seu dinheiro ${nomeDoPeriodo}`}
       acoes={
@@ -161,7 +204,9 @@ export function FinancasTela() {
               aoEscolher={escolherDia}
             />
           )}
-          {visao === 'anual' && <FaixaDeMeses ano={ano} mesAtual={mesAtual} aoAbrirMes={abrirMes} />}
+          {visao === 'anual' && (
+            <FaixaDeMeses ano={ano} mesAtual={mesAtual} escolhido={mesFiltrado} aoEscolher={setMesDoAno} />
+          )}
           {visao === 'periodo' && <DatasDoPeriodo intervalo={intervalo} hoje={hoje} aoMudar={setLivre} />}
         </GrupoPeriodo>
         {semDados && (
@@ -197,22 +242,35 @@ export function FinancasTela() {
             valor={reais(saldosMostrados.investido)}
             detalhe="Caixinhas e outros investimentos"
           />
-          <Indicador nome={`Gasto ${nomeDoPeriodo}`} valor={reais(gastos)} detalhe={detalheDosGastos()} />
+          <Indicador
+            nome={nomeDoMesFiltrado ? `Gasto em ${nomeDoMesFiltrado.toLowerCase()}` : `Gasto ${nomeDoPeriodo}`} valor={reais(gastos)} detalhe={detalheDosGastos()} />
         </Box>
         {visao === 'anual' ? (
           <Suspense fallback={null}>
-            <AnualTela ano={ano} lancamentos={lancamentos} />
+            <AnualTela
+              ano={ano}
+              lancamentos={doIntervalo}
+              mesEscolhido={mesFiltrado}
+              aoEscolherMes={(novo) => novo <= mesAtual && setMesDoAno(novo === mesFiltrado ? null : novo)}
+            >
+              {(destaques) =>
+                mesFiltrado ? (
+                  <MesDoAno
+                    key={mesFiltrado}
+                    nome={nomeDoMesFiltrado ?? ''}
+                    aoAbrir={() => abrirMes(mesFiltrado)}
+                    aoFechar={() => setMesDoAno(null)}
+                  >
+                    {detalhe()}
+                  </MesDoAno>
+                ) : (
+                  detalhe(destaques)
+                )
+              }
+            </AnualTela>
           </Suspense>
         ) : (
-          <MensalTela
-            nomeDoPeriodo={nomeDoPeriodo}
-            arquivo={visao === 'periodo' ? `${intervalo.inicio}-a-${intervalo.fim}` : (dia ?? mes)}
-            lancamentos={lancamentos}
-            fixos={livro.fixos}
-            filtro={filtro}
-            aoFiltrar={setFiltro}
-            aoEditar={(lancamento) => setJanela({ tipo: 'lancamento', lancamento })}
-          />
+          detalhe()
         )}
       </Box>
       {janela?.tipo === 'saldos' && (

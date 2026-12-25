@@ -1,5 +1,6 @@
 import { useMediaQuery, type Theme } from '@mui/material'
 import { BarChart } from '@mui/x-charts/BarChart'
+import { useDrawingArea, useXScale } from '@mui/x-charts/hooks'
 import { dataDaChave } from '../../../../../compartilhado/funcionalidades/tempo'
 import { useValoresOcultos } from '../../../../../compartilhado/funcionalidades/valoresOcultos'
 import { useReais } from '../../../funcionalidades/useReais'
@@ -14,7 +15,33 @@ const SERIES = [
   { campo: 'investido', label: 'Investido' },
 ] as const
 
-export function GraficoAnual({ meses }: { meses: ResumoMes[] }) {
+/** Fundo colorido atrás das barras do mês escolhido. */
+function MesDestacado({ mes }: { mes: string }) {
+  const { top, height } = useDrawingArea()
+  const escala = useXScale<'band'>()
+  const inicio = escala(mes)
+  if (inicio === undefined) return null
+  return (
+    <rect
+      x={inicio - (escala.step() - escala.bandwidth()) / 2}
+      y={top}
+      width={escala.step()}
+      height={height}
+      rx={8}
+      fill="var(--mui-palette-primary-main)"
+      opacity={0.2}
+      pointerEvents="none"
+    />
+  )
+}
+
+interface Props {
+  meses: ResumoMes[]
+  escolhido: string | null
+  aoEscolher: (mes: string) => void
+}
+
+export function GraficoAnual({ meses, escolhido, aoEscolher }: Props) {
   const reais = useReais()
   const ocultos = useValoresOcultos()
   const estreita = useMediaQuery((tema: Theme) => tema.breakpoints.down('sm'))
@@ -23,6 +50,8 @@ export function GraficoAnual({ meses }: { meses: ResumoMes[] }) {
     <BarChart
       height={280}
       hideLegend
+      onAxisClick={(_, dados) => dados && aoEscolher(String(dados.axisValue))}
+      sx={{ cursor: 'pointer' }}
       borderRadius={estreita ? 2 : 4}
       grid={{ horizontal: true }}
       margin={{ top: 10, right: 8, bottom: 0, left: 0 }}
@@ -48,6 +77,8 @@ export function GraficoAnual({ meses }: { meses: ResumoMes[] }) {
         data: meses.map((m) => m[campo]),
         valueFormatter: (centavos: number | null) => reais(centavos ?? 0),
       }))}
-    />
+    >
+      {escolhido && <MesDestacado mes={escolhido} />}
+    </BarChart>
   )
 }

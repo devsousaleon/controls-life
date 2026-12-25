@@ -14,7 +14,7 @@ export function salvarBackup() {
     gerarBackup(modulos, agora),
     'application/json',
   )
-  mostrarRetorno('Backup gerado. Confira a pasta de downloads.')
+  mostrarRetorno('Backup gerado. Confira a pasta de downloads.', undefined, true)
 }
 
 export async function lerBackup(arquivo: File): Promise<ResultadoBackup> {

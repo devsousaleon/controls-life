@@ -1,9 +1,9 @@
-import { useValoresOcultos } from '../../../compartilhado/funcionalidades/valoresOcultos'
+import { mascarar } from '../../../compartilhado/funcionalidades/mascarar'
+import { useNivelOculto } from '../../../compartilhado/funcionalidades/valoresOcultos'
 import { formatarReais } from '../dominio/dinheiro'
 
-export const VALOR_OCULTO = 'R$ ••••'
-
-const ocultar = () => VALOR_OCULTO
-
-/** Formata dinheiro para a tela, respeitando a opção de ocultar valores. */
-export const useReais = (): ((centavos: number) => string) => (useValoresOcultos() ? ocultar : formatarReais)
+/** Formata dinheiro para a tela, respeitando a opção de ocultar valores e a animação dela. */
+export function useReais(): (centavos: number) => string {
+  const nivel = useNivelOculto()
+  return nivel === 0 ? formatarReais : (centavos) => mascarar(formatarReais(centavos), nivel)
+}

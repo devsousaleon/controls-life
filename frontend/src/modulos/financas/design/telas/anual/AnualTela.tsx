@@ -1,16 +1,23 @@
+import type { ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
+import { useDigitacao } from '../../../../../compartilhado/design/digitacao'
 import { Cartao } from '../../../../../compartilhado/design/Cartao'
 import { dataDaChave, formatarData } from '../../../../../compartilhado/funcionalidades/tempo'
 import { useReais } from '../../../funcionalidades/useReais'
 import { resumir, resumoPorMes, type ResumoMes } from '../../../dominio/resumo'
 import type { Lancamento } from '../../../dominio/tipos'
-import { CartaoCategorias } from '../../componentes/CartaoCategorias'
+
 import { CORES } from '../../cores'
 import { GraficoAnual } from './GraficoAnual'
 
 interface Props {
   ano: string
+  /** Do ano inteiro. */
   lancamentos: Lancamento[]
+  mesEscolhido: string | null
+  aoEscolherMes: (mes: string) => void
+  /** O detalhe do ano ou do mês escolhido. Recebe os destaques do ano. */
+  children: (destaques: ReactNode) => ReactNode
 }
 
 const nomeDoMes = ({ mes }: ResumoMes) => formatarData(dataDaChave(`${mes}-01`), { month: 'long' })
@@ -35,8 +42,10 @@ function Destaque({ nome, detalhe, valor }: { nome: string; detalhe: string; val
   )
 }
 
-export default function AnualTela({ ano, lancamentos }: Props) {
+export default function AnualTela({ ano, lancamentos, mesEscolhido, aoEscolherMes, children }: Props) {
   const reais = useReais()
+  // Na primeira vez, esta tela chega depois da página e digita os próprios textos.
+  const tela = useDigitacao<HTMLDivElement>()
   const resumo = resumir(lancamentos)
   const meses = resumoPorMes(lancamentos, ano)
   const maisGastos = maiorMes(meses, 'gastos')
@@ -58,8 +67,8 @@ export default function AnualTela({ ano, lancamentos }: Props) {
   }
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2.5 }}>
-      <Cartao>
+    <Box ref={tela} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2.5 }}>
+      <Cartao id="grafico-anual" sx={{ scrollMarginTop: 16 }}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 4, rowGap: 1.5, mb: 2 }}>
           <Typography variant="h2" sx={{ mr: 'auto' }}>
             Ganhos, gastos e investimentos
@@ -77,17 +86,9 @@ export default function AnualTela({ ano, lancamentos }: Props) {
             </Box>
           ))}
         </Box>
-        <GraficoAnual meses={meses} />
+        <GraficoAnual meses={meses} escolhido={mesEscolhido} aoEscolher={aoEscolherMes} />
       </Cartao>
-      <Box
-        sx={{
-          display: 'grid',
-          gap: 2.5,
-          alignItems: 'start',
-          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1.4fr) minmax(0, 1fr)' },
-        }}
-      >
-        <CartaoCategorias lancamentos={lancamentos} />
+      {children(
         <Cartao>
           <Typography variant="h2" sx={{ mb: 1 }}>
             Destaques do ano
@@ -103,8 +104,8 @@ export default function AnualTela({ ano, lancamentos }: Props) {
             detalhe="Ganhos menos gastos e investimentos"
             valor={Math.abs(resumo.sobra)}
           />
-        </Cartao>
-      </Box>
+        </Cartao>,
+      )}
     </Box>
   )
 }

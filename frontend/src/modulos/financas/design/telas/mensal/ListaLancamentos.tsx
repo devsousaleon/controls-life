@@ -2,12 +2,23 @@ import { useState } from 'react'
 import { Box, Button, ButtonBase, Chip, MenuItem, TextField, Typography } from '@mui/material'
 import { Cartao } from '../../../../../compartilhado/design/Cartao'
 import { dataDaChave } from '../../../../../compartilhado/funcionalidades/tempo'
-import { efeitoNoCaixa, passaNoFiltro, type FiltroTipo } from '../../../dominio/resumo'
+import {
+  efeitoNoCaixa,
+  filtrarCategoria,
+  filtrarTipo,
+  passaNosFiltros,
+  type Filtro,
+  type FiltroTipo,
+} from '../../../dominio/resumo'
 import { TIPOS, type Lancamento, type TipoLancamento } from '../../../dominio/tipos'
 import { exportarCsv } from '../../../funcionalidades/exportarCsv'
 import { NOMES_FILTRO, NOMES_TIPO } from '../../../funcionalidades/textos'
 import { useReais } from '../../../funcionalidades/useReais'
 import { CORES } from '../../cores'
+import { MenuLancamento, type AlvoDoMenu } from './MenuLancamento'
+
+/** Um ano inteiro pode ter centenas de lançamentos; a lista cresce sob demanda. */
+const POR_VEZ = 60
 
 const COR_TIPO: Record<TipoLancamento, string> = {
   gasto: CORES.gastos,
@@ -24,8 +35,8 @@ interface Props {
   nomeDoPeriodo: string
   /** Parte do nome do arquivo exportado. */
   arquivo: string
-  filtro: FiltroTipo
-  aoFiltrar: (filtro: FiltroTipo) => void
+  filtro: Filtro
+  aoFiltrar: (filtro: Filtro) => void
   aoEditar: (lancamento: Lancamento) => void
 }
 
@@ -39,10 +50,12 @@ export function ListaLancamentos({
 }: Props) {
   const reais = useReais()
   const [busca, setBusca] = useState('')
+  const [quantos, setQuantos] = useState(POR_VEZ)
+  const [menu, setMenu] = useState<AlvoDoMenu | null>(null)
   const procurado = normalizar(busca.trim())
   const visiveis = lancamentos.filter(
     (l) =>
-      passaNoFiltro(l, filtro) &&
+      passaNosFiltros(l, filtro) &&
       normalizar(`${l.nome} ${l.categoria} ${l.observacao}`).includes(procurado),
   )
 
@@ -50,11 +63,18 @@ export function ListaLancamentos({
     <Cartao>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mb: 1.5 }}>
         <Typography variant="h2">Lançamentos</Typography>
-        {filtro !== 'todos' && (
+        {filtro.tipo !== 'todos' && (
           <Chip
             color="primary"
-            label={`Filtro: ${NOMES_FILTRO[filtro]}`}
-            onDelete={() => aoFiltrar('todos')}
+            label={`Filtro: ${NOMES_FILTRO[filtro.tipo]}`}
+            onDelete={() => aoFiltrar(filtrarTipo(filtro, 'todos'))}
+          />
+        )}
+        {filtro.categoria !== null && (
+          <Chip
+            color="primary"
+            label={`Categoria: ${filtro.categoria}`}
+            onDelete={() => aoFiltrar(filtrarCategoria(filtro, null))}
           />
         )}
         {lancamentos.length > 0 && (
@@ -81,8 +101,8 @@ export function ListaLancamentos({
               select
               size="small"
               label="Tipo"
-              value={filtro}
-              onChange={(e) => aoFiltrar(e.target.value as FiltroTipo)}
+              value={filtro.tipo}
+              onChange={(e) => aoFiltrar(filtrarTipo(filtro, e.target.value as FiltroTipo))}
             >
               <MenuItem value="todos">Todos</MenuItem>
               {TIPOS.map((t) => (
@@ -99,13 +119,18 @@ export function ListaLancamentos({
             </Typography>
           )}
           <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-            {visiveis.map((l) => {
+            {visiveis.slice(0, quantos).map((l) => {
               const efeito = efeitoNoCaixa(l)
               return (
                 <Box component="li" key={l.id} sx={{ borderTop: 1, borderColor: 'divider' }}>
                   <ButtonBase
                     onClick={() => aoEditar(l)}
+                    onContextMenu={(evento) => {
+                      evento.preventDefault()
+                      setMenu({ lancamento: l, x: evento.clientX, y: evento.clientY })
+                    }}
                     sx={{
+                      bgcolor: menu?.lancamento.id === l.id ? 'action.selected' : undefined,
                       width: '100%',
                       justifyContent: 'space-between',
                       gap: 2,
@@ -158,8 +183,14 @@ export function ListaLancamentos({
               )
             })}
           </Box>
+          {visiveis.length > quantos && (
+            <Button fullWidth onClick={() => setQuantos(quantos + POR_VEZ)}>
+              Mostrar mais ({visiveis.length - quantos})
+            </Button>
+          )}
         </>
       )}
+      {menu && <MenuLancamento alvo={menu} aoEditar={aoEditar} aoFechar={() => setMenu(null)} />}
     </Cartao>
   )
 }

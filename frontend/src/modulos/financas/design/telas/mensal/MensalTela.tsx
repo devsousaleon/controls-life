@@ -1,6 +1,7 @@
+import type { ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
 import { Cartao } from '../../../../../compartilhado/design/Cartao'
-import { resumir, type FiltroTipo } from '../../../dominio/resumo'
+import { filtrarCategoria, filtrarTipo, resumir, type Filtro, type FiltroTipo } from '../../../dominio/resumo'
 import type { Lancamento, LancamentoFixo } from '../../../dominio/tipos'
 import { useReais } from '../../../funcionalidades/useReais'
 import { BarrasHorizontais } from '../../componentes/BarrasHorizontais'
@@ -10,17 +11,20 @@ import { LancamentosFixos } from './LancamentosFixos'
 import { ListaLancamentos } from './ListaLancamentos'
 
 interface Props {
-  /** "no mês", "no dia" ou "no período". */
+  /** "no mês", "no dia", "no ano" ou "no período". */
   nomeDoPeriodo: string
   /** Parte do nome do arquivo exportado. */
   arquivo: string
   lancamentos: Lancamento[]
   fixos: LancamentoFixo[]
-  filtro: FiltroTipo
-  aoFiltrar: (filtro: FiltroTipo) => void
+  filtro: Filtro
+  aoFiltrar: (filtro: Filtro) => void
   aoEditar: (lancamento: Lancamento) => void
+  /** Cartão a mais na coluna do resumo. */
+  extra?: ReactNode
 }
 
+/** Resumo, categorias e lançamentos de um período qualquer. */
 export function MensalTela({
   nomeDoPeriodo,
   arquivo,
@@ -29,13 +33,14 @@ export function MensalTela({
   filtro,
   aoFiltrar,
   aoEditar,
+  extra,
 }: Props) {
   const reais = useReais()
   const resumo = resumir(lancamentos)
   /** Clicar de novo na mesma barra tira o filtro. */
   const barra = (tipo: FiltroTipo) => ({
-    ativa: filtro === tipo,
-    aoClicar: () => aoFiltrar(filtro === tipo ? 'todos' : tipo),
+    ativa: filtro.tipo === tipo,
+    aoClicar: () => aoFiltrar(filtrarTipo(filtro, filtro.tipo === tipo ? 'todos' : tipo)),
   })
 
   return (
@@ -76,7 +81,12 @@ export function MensalTela({
             <Typography sx={{ fontWeight: 600 }}>{reais(Math.abs(resumo.sobra))}</Typography>
           </Box>
         </Cartao>
-        <CartaoCategorias lancamentos={lancamentos} />
+        <CartaoCategorias
+          lancamentos={lancamentos}
+          escolhida={filtro.categoria}
+          aoEscolher={(categoria) => aoFiltrar(filtrarCategoria(filtro, categoria))}
+        />
+        {extra}
         {fixos.length > 0 && <LancamentosFixos fixos={fixos} />}
       </Box>
       <ListaLancamentos

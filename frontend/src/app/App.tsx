@@ -6,8 +6,11 @@ import { BotaoCor } from './design/BotaoCor'
 import { BotaoOcultar } from './design/BotaoOcultar'
 import { BotaoTema } from './design/BotaoTema'
 import { ComboModulos } from './design/ComboModulos'
+import { Dock } from './design/Dock'
 import { FundoAnimado } from './design/FundoAnimado'
 import { useCor } from './design/cor'
+import { ligarEfeitoClique } from '../compartilhado/design/efeitoClique'
+import { SinalConcluido } from '../compartilhado/design/SinalConcluido'
 import { RetornoSnackbar } from '../compartilhado/design/RetornoSnackbar'
 import { temas } from './design/temas'
 import { modulos } from './navegacao/modulos'
@@ -23,6 +26,8 @@ export function App() {
     document.title = `${nome} | Controls Life`
   }, [nome])
 
+  useEffect(ligarEfeitoClique, [])
+
   return (
     <ThemeProvider theme={temas[cor]} defaultMode="system">
       <CssBaseline enableColorScheme />
@@ -33,13 +38,13 @@ export function App() {
             Controls <span className="marca__destaque">Life</span>
           </span>
           <ComboModulos ativo={modulo} />
-          <div className="ferramentas">
+          <Dock>
             <BotaoOcultar />
             <BotaoBackup />
             <BotaoConfiguracoes />
             <BotaoCor />
             <BotaoTema />
-          </div>
+          </Dock>
         </div>
       </header>
       <main className="pagina">
@@ -50,6 +55,7 @@ export function App() {
         {modulos.map(({ id: chave, Avisos }) => Avisos && <Avisos key={chave} />)}
       </div>
       <RetornoSnackbar />
+      <SinalConcluido />
     </ThemeProvider>
   )
 }

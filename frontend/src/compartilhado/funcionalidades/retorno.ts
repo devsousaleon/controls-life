@@ -4,6 +4,8 @@ export interface Retorno {
   id: number
   mensagem: string
   desfazer?: () => void
+  /** Uma mudança foi feita. Falso para erros e informações. */
+  concluido: boolean
 }
 
 let ultimoId = 0
@@ -22,9 +24,9 @@ function assinar(ouvinte: () => void) {
   }
 }
 
-/** Mensagem curta mostrada depois de uma ação, com a opção de desfazer. */
-export const mostrarRetorno = (mensagem: string, desfazer?: () => void) =>
-  definir({ id: ++ultimoId, mensagem, desfazer })
+/** Mensagem curta mostrada depois de uma ação, com a opção de desfazer. O que dá para desfazer foi concluído. */
+export const mostrarRetorno = (mensagem: string, desfazer?: () => void, concluido = Boolean(desfazer)) =>
+  definir({ id: ++ultimoId, mensagem, desfazer, concluido })
 
 export const fecharRetorno = () => definir(null)
 
