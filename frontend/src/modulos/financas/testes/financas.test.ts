@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { criarCategoria, removerCategoria, renomearCategoria, usoDasCategorias } from '../dominio/categorias'
 import { formatarDecimal, lerDinheiro } from '../dominio/dinheiro'
+import { diasDoMes, diaVizinho, intervaloDoMes, lancamentosEntre, moverIntervalo, ultimosDias } from '../dominio/periodo'
 import { adicionar, ajustarSaldos, dataNoMes, editar, encerrarFixo, excluir, lancarFixos } from '../dominio/livro'
-import { gastosPorCategoria, lancamentosDe, resumir, resumoPorMes, saldosAtuais } from '../dominio/resumo'
-import { DADOS_INICIAIS, type CamposLancamento, type Livro, type TipoLancamento } from '../dominio/tipos'
+import { gastosPorCategoria, lancamentosDe, passaNoFiltro, resumir, resumoPorMes, saldosAtuais } from '../dominio/resumo'
+import { CATEGORIAS_INICIAIS, DADOS_INICIAIS, type CamposLancamento, type Livro, type TipoLancamento } from '../dominio/tipos'
 import { gerarCsv } from '../funcionalidades/exportarCsv'
+import { validarCategoria } from '../validacao/validarCategoria'
 import { validarDados } from '../validacao/validarDados'
 import { validarLancamento } from '../validacao/validarLancamento'
 import { validarSaldos } from '../validacao/validarSaldos'
@@ -65,6 +68,73 @@ describe('períodos', () => {
   })
 })
 
+describe('dias e intervalos', () => {
+  it('anda pelos dias, passando de um mês para outro sem ir além de hoje', () => {
+    expect(diaVizinho(null, '2026-12', -1, HOJE)).toBe('2026-12-15')
+    expect(diaVizinho('2026-12-01', '2026-12', -1, HOJE)).toBe('2026-11-30')
+    expect(diaVizinho('2026-11-30', '2026-11', 1, HOJE)).toBe('2026-12-01')
+    expect(diaVizinho(HOJE, '2026-12', 1, HOJE)).toBeNull()
+    expect(diaVizinho(null, '2026-12', 1, HOJE)).toBeNull()
+    expect([diaVizinho(null, '2026-11', -1, HOJE), diaVizinho(null, '2026-11', 1, HOJE)]).toEqual(['2026-11-30', '2026-11-01'])
+    expect(diasDoMes('2027-02')).toHaveLength(28)
+  })
+
+  it('move um período pelo próprio tamanho, sem passar de hoje', () => {
+    expect(ultimosDias(30, HOJE)).toEqual({ inicio: '2026-11-17', fim: HOJE })
+    expect(moverIntervalo(ultimosDias(30, HOJE), -1, HOJE)).toEqual({ inicio: '2026-10-18', fim: '2026-11-16' })
+    expect(moverIntervalo({ inicio: '2026-12-01', fim: '2026-12-10' }, 1, HOJE)).toEqual({ inicio: '2026-12-07', fim: HOJE })
+  })
+
+  it('inclui as duas pontas', () => {
+    const livro = ['2026-11-30', '2026-12-01', '2026-12-31', '2027-01-01'].reduce((l, data) => somar(l, data, { data }), DADOS_INICIAIS)
+    expect(lancamentosEntre(livro.lancamentos, intervaloDoMes('2026-12')).map((l) => l.data)).toEqual(['2026-12-31', '2026-12-01'])
+  })
+
+  it('o filtro "investido" junta investimentos e resgates', () => {
+    const passam = (filtro: Parameters<typeof passaNoFiltro>[1]) =>
+      (['gasto', 'ganho', 'investimento', 'resgate'] as const).filter((tipo) => passaNoFiltro({ tipo }, filtro))
+    expect(passam('investido')).toEqual(['investimento', 'resgate'])
+    expect(passam('gasto')).toEqual(['gasto'])
+    expect(passam('todos')).toHaveLength(4)
+  })
+})
+
+describe('categorias', () => {
+  it('cria antes de Outros, sem repetir', () => {
+    const livro = criarCategoria(DADOS_INICIAIS, 'gasto', ' Pets ')
+    expect(livro.categorias.gasto.slice(-2)).toEqual(['Pets', 'Outros'])
+    expect(criarCategoria(livro, 'gasto', 'PETS')).toBe(livro)
+    expect(validarDados(JSON.parse(JSON.stringify(livro)))).toEqual(livro)
+  })
+
+  it('renomear e remover levam junto lançamentos e fixos do mesmo tipo', () => {
+    const livro = somar(somar(DADOS_INICIAIS, 'f', {}, true), 'g', { tipo: 'ganho', categoria: 'Moradia' })
+    const novo = renomearCategoria(livro, 'gasto', 'Moradia', 'Casa')
+    expect([novo.categorias.gasto[0], novo.lancamentos[0]!.categoria, novo.fixos[0]!.categoria]).toEqual(['Casa', 'Casa', 'Casa'])
+    expect(novo.lancamentos[1]!.categoria).toBe('Moradia')
+    expect(usoDasCategorias(novo, 'gasto').get('Casa')).toBe(1)
+    const sem = removerCategoria(novo, 'gasto', 'Casa')
+    expect([sem.categorias.gasto.includes('Casa'), sem.lancamentos[0]!.categoria, sem.fixos[0]!.categoria]).toEqual([false, 'Outros', 'Outros'])
+  })
+
+  it('protege Outros e nomes repetidos', () => {
+    expect(removerCategoria(DADOS_INICIAIS, 'gasto', 'Outros')).toBe(DADOS_INICIAIS)
+    expect(renomearCategoria(DADOS_INICIAIS, 'gasto', 'Outros', 'X')).toBe(DADOS_INICIAIS)
+    expect(renomearCategoria(DADOS_INICIAIS, 'gasto', 'Lazer', 'saude')).toBe(DADOS_INICIAIS)
+    expect(validarCategoria(DADOS_INICIAIS, 'gasto', 'saude')).toBe('Esta categoria já existe.')
+    expect(validarCategoria(DADOS_INICIAIS, 'gasto', 'LAZER', 'Lazer')).toBeNull()
+    expect(validarCategoria(DADOS_INICIAIS, 'gasto', ' ')).toBe('Informe um nome.')
+  })
+
+  it('saves antigos recebem as categorias iniciais, e listas inválidas são recusadas', () => {
+    const { categorias: _, ...antigo } = somar(DADOS_INICIAIS, 'a', {})
+    expect(validarDados(antigo)).toEqual({ ...antigo, categorias: CATEGORIAS_INICIAIS })
+    expect(validarDados({ ...antigo, categorias: { gasto: 'x' } })).toBeNull()
+    const semReserva = { gasto: ['A'], ganho: [], investimento: [], resgate: [] }
+    expect(validarDados({ ...antigo, categorias: semReserva })!.categorias.gasto).toEqual(['A', 'Outros'])
+  })
+})
+
 describe('lançamentos fixos', () => {
   const livro = somar(DADOS_INICIAIS, 'f', { data: '2026-10-31' }, true)
 
@@ -104,7 +174,7 @@ describe('lançamentos fixos', () => {
 describe('validação e exportação', () => {
   const form = { tipo: 'gasto' as const, nome: 'Pão', valor: '5,00', categoria: 'Mercado', data: HOJE, observacao: '' }
   const erros = (extra: object) => {
-    const r = validarLancamento({ ...form, ...extra }, HOJE)
+    const r = validarLancamento({ ...form, ...extra }, HOJE, CATEGORIAS_INICIAIS.gasto)
     return r.ok ? [] : Object.keys(r.erros)
   }
 

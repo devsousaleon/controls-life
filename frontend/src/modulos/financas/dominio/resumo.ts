@@ -12,8 +12,16 @@ type Movimento = Pick<Lancamento, 'tipo' | 'valor'>
 
 export const efeitoNoCaixa = ({ tipo, valor }: Movimento) => EFEITO[tipo].caixa * valor
 
-/** Quanto há hoje em caixa e investido. */
-export function saldosAtuais({ inicial, lancamentos }: Livro): Saldos {
+/** Filtro da lista: um tipo ou "investido", que junta investimentos e resgates como no resumo. */
+export type FiltroTipo = 'todos' | TipoLancamento | 'investido'
+
+export const passaNoFiltro = ({ tipo }: Pick<Lancamento, 'tipo'>, filtro: FiltroTipo): boolean =>
+  filtro === 'todos' ||
+  tipo === filtro ||
+  (filtro === 'investido' && (tipo === 'investimento' || tipo === 'resgate'))
+
+/** Quanto há em caixa e investido depois de todos os lançamentos. */
+export function saldosAtuais({ inicial, lancamentos }: Pick<Livro, 'inicial' | 'lancamentos'>): Saldos {
   return lancamentos.reduce(
     (saldos, { tipo, valor }) => ({
       caixa: saldos.caixa + EFEITO[tipo].caixa * valor,

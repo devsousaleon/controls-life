@@ -26,14 +26,14 @@ controls-life/
     │   ├── backup/              salva e restaura todos os módulos em JSON
     │   ├── configuracoes/       escolha da pasta dos dados
     │   ├── limpeza/             apaga os dados de todos os módulos
-    │   ├── design/              temas claro e escuro e switch de módulos
+    │   ├── design/              painel do topo, combo de módulos, temas e cor do sistema
     │   ├── navegacao/           lista de módulos e módulo ativo
     │   └── recuperacao/         aviso e cópia de dados que não puderam ser lidos
     ├── compartilhado/           usado por mais de um módulo
     │   ├── design/
     │   ├── funcionalidades/
     │   └── infraestrutura/
-    └── modulos/                 uma pasta por opção do switch
+    └── modulos/                 uma pasta por opção do combo
         ├── financas/            mesma divisão do ponto; telas: mensal/ e anual/
         ├── rotina/              mesma divisão do ponto; telas: dia/, semana/ e mes/
         └── ponto/
@@ -64,6 +64,16 @@ na pasta `data` do local dos dados. O arquivo aparece no primeiro registro do m�
 O backup junta os três em um arquivo. Todo dado lido passa pela `validacao` do módulo antes de ser usado. O que não passa é
 guardado em `<módulo>.corrompido.json`, e o programa avisa e oferece baixar a cópia.
 
+Tema, cor do sistema e valores ocultos são preferências da interface: ficam no `localStorage` e não
+entram no backup.
+
+## Categorias
+
+Em Finanças, **Categorias** cria, renomeia e remove as categorias de cada tipo, que ficam salvas em
+`financas.json`. Renomear atualiza os lançamentos e os fixos; remover passa os dois para "Outros", a
+única que não pode ser mudada. As iniciais estão em `modulos/financas/dominio/tipos.ts` e valem para
+quem ainda não tem categorias salvas.
+
 ## Importar do banco
 
 Em Finanças, **Importar do banco** lê a fatura do cartão ou o extrato da conta do Nubank em
@@ -86,5 +96,5 @@ nenhum arquivo sai do computador. Antes de gravar, a pessoa revisa tipo e catego
 - Um módulo não importa outro. O que for comum vai para `compartilhado`.
 - O app usa apenas o `index.ts` de cada módulo.
 
-Para criar um módulo, adicione a pasta em `modulos/`, registre-a em
-`app/navegacao/modulos.ts` e defina sua cor em `app/design/temas.ts`.
+Para criar um módulo, adicione a pasta em `modulos/` e registre-a, com ícone e descrição, em
+`app/navegacao/modulos.ts`. As cores do sistema estão em `app/design/cor.ts`.

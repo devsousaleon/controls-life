@@ -1,0 +1,77 @@
+import type { ReactNode } from 'react'
+import { SvgIcon, type SvgIconProps } from '@mui/material'
+
+/** Ícones de traço do sistema, todos com a mesma espessura. */
+function criarIcone(desenho: ReactNode) {
+  return function Icone(props: SvgIconProps) {
+    return (
+      <SvgIcon {...props}>
+        <g fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          {desenho}
+        </g>
+      </SvgIcon>
+    )
+  }
+}
+
+export const IconeMoeda = criarIcone(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M15 9.2c-.5-1-1.6-1.6-3-1.6-1.7 0-2.900.8-2.9 2.1 0 3 6 1.6 6 4.6 0 1.3-1.3 2.1-3.1 2.1-1.5 0-2.7-.6-3.2-1.7M12 5.8v1.8M12 16.4v1.8" />
+  </>,
+)
+
+export const IconeCalendario = criarIcone(
+  <>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+    <path d="M3.5 10h17M8 3v4M16 3v4M8.5 15l2.3 2.3 4.7-4.3" />
+  </>,
+)
+
+export const IconeDigital = criarIcone(
+  <path d="M6.8 4.3a9.8 9.8 0 0 1 10.4 0M4.3 14.5V12a7.7 7.7 0 0 1 15.4 0v2.5M7.3 18.8c.5-1.900.6-4 .6-6.8a4.1 4.1 0 0 1 8.2 0c0 3.1-.1 5.5-.7 8M12 11.7c0 4-.3 6.7-1.2 9.3" />,
+)
+
+export const IconeMes = criarIcone(
+  <>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+    <path d="M3.5 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17.3h.01M12 17.3h.01" />
+  </>,
+)
+
+export const IconeAno = criarIcone(<path d="M4 20.5h16M6.5 17v-5M12 17V5M17.5 17V9" />)
+
+export const IconePeriodo = criarIcone(<path d="M4 6v12M20 6v12M7.5 12h9M10 9.2 7.2 12l2.8 2.8M14 9.2l2.8 2.8-2.8 2.8" />)
+
+export const IconeNovo = criarIcone(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 8v8M8 12h8" />
+  </>,
+)
+
+export const IconeImportar = criarIcone(
+  <path d="M4 9.5 12 4l8 5.5zM5 20.5h4M15 20.5h4M6 12.5V17M18 12.5V17M12 12v8M9.3 17.5 12 20.2l2.7-2.7" />,
+)
+
+export const IconeCategorias = criarIcone(
+  <>
+    <path d="M11.5 3.5H5A1.5 1.5 0 0 0 3.5 5v6.5l8.6 8.6a1.5 1.5 0 0 0 2.1 0l5.9-5.9a1.5 1.5 0 0 0 0-2.1z" />
+    <circle cx="8" cy="8" r="1.2" />
+  </>,
+)
+
+export const IconePaleta = criarIcone(
+  <>
+    <path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 1.9-.9 1.9-1.8 0-1.4-1-1.5-1-2.7 0-.9.7-1.5 1.7-1.5h2.2c2.1 0 3.7-1.5 3.7-3.7 0-4.2-3.9-7.3-8.5-7.3z" />
+    <path d="M7.7 12h.01M9.7 8h.01M14.3 7.5h.01" strokeWidth="2.6" />
+  </>,
+)
+
+export const IconeEditar = criarIcone(<path d="M4 20l1-4L16 5a1.8 1.8 0 0 1 3 3L8 19zM14 7l3 3" />)
+
+export const IconeLixeira = criarIcone(<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 13h9.4l.8-13M10.3 11v5.5M13.7 11v5.5" />)
+
+export const IconeSetaEsquerda = criarIcone(<path d="M14.5 6l-6 6 6 6" />)
+export const IconeSetaDireita = criarIcone(<path d="M9.5 6l6 6-6 6" />)
+export const IconeSetaBaixo = criarIcone(<path d="M7 10l5 5 5-5" />)

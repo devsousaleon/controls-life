@@ -1,7 +1,7 @@
 import { mostrarRetorno } from '../../../compartilhado/funcionalidades/retorno'
 import { tentarSalvar } from '../../../compartilhado/funcionalidades/tentarSalvar'
 import { financasStore } from '../composicao'
-import type { CamposLancamento, Saldos } from '../dominio/tipos'
+import type { CamposLancamento, Saldos, TipoLancamento } from '../dominio/tipos'
 
 /** Executa uma mudança e oferece desfazer. Devolve false se não foi possível salvar. */
 function comDesfazer(mensagem: string, mudar: () => void): boolean {
@@ -36,6 +36,17 @@ export const excluirLancamento = (id: string) =>
 
 export const encerrarFixo = (id: string) =>
   comDesfazer('Repetição encerrada.', () => financasStore.encerrarFixo(id))
+
+export const criarCategoria = (tipo: TipoLancamento, nome: string) =>
+  comDesfazer('Categoria criada.', () => financasStore.criarCategoria(tipo, nome))
+
+export const renomearCategoria = (tipo: TipoLancamento, de: string, para: string) =>
+  comDesfazer('Categoria renomeada.', () => financasStore.renomearCategoria(tipo, de, para))
+
+export const removerCategoria = (tipo: TipoLancamento, nome: string) =>
+  comDesfazer('Categoria removida. O que estava nela foi para Outros.', () =>
+    financasStore.removerCategoria(tipo, nome),
+  )
 
 export const ajustarSaldos = (saldos: Saldos) =>
   comDesfazer('Saldos atualizados.', () => financasStore.ajustarSaldos(saldos))

@@ -6,6 +6,7 @@ import { lerCsv } from '../dominio/importacao/csv'
 import { lerOfx } from '../dominio/importacao/ofx'
 import { lerPdfNubank } from '../dominio/importacao/pdfNubank'
 import type { ItemImportacao, Leitura, Origem } from '../dominio/importacao/tipos'
+import { CATEGORIA_RESERVA } from '../dominio/tipos'
 
 export const FORMATOS_ACEITOS = '.pdf,.csv,.ofx,application/pdf,text/csv,application/x-ofx'
 
@@ -48,7 +49,13 @@ export async function lerArquivoDoBanco(
   if (!leitura) return { ok: false, erro: NADA_ENCONTRADO }
   if ('ok' in leitura) return leitura
   if (!leitura.movimentos.length) return { ok: false, erro: NADA_ENCONTRADO }
-  const itens = montarItens(leitura.movimentos, financasStore.obter().lancamentos, hoje, doLote)
+  const { lancamentos, categorias } = financasStore.obter()
+  const itens = montarItens(leitura.movimentos, lancamentos, hoje, doLote).map((item) =>
+    // A categoria sugerida pode ter sido removida ou renomeada pela pessoa.
+    categorias[item.campos.tipo].includes(item.campos.categoria)
+      ? item
+      : { ...item, campos: { ...item.campos, categoria: CATEGORIA_RESERVA } },
+  )
   return { ok: true, origem: leitura.origem, itens }
 }
 

@@ -1,6 +1,8 @@
 import { diaValido } from '../../../compartilhado/funcionalidades/tempo'
 import { ehObjeto } from '../../../compartilhado/funcionalidades/tipos'
 import {
+  CATEGORIA_RESERVA,
+  CATEGORIAS_INICIAIS,
   TIPOS,
   type Lancamento,
   type LancamentoFixo,
@@ -35,6 +37,19 @@ function lerFixo(v: unknown): LancamentoFixo | null {
   return { ...comuns, dia, ultimoMes }
 }
 
+/** Saves antigos não têm categorias e recebem as iniciais. */
+function lerCategorias(v: unknown): Livro['categorias'] | null {
+  if (v === undefined) return CATEGORIAS_INICIAIS
+  if (!ehObjeto(v)) return null
+  const listas: [TipoLancamento, string[]][] = []
+  for (const tipo of TIPOS) {
+    const lista = v[tipo]
+    if (!Array.isArray(lista) || !lista.every(ehTexto)) return null
+    listas.push([tipo, [...new Set([...lista.filter((c) => c !== CATEGORIA_RESERVA), CATEGORIA_RESERVA])]])
+  }
+  return Object.fromEntries(listas) as Livro['categorias']
+}
+
 /** Confere os dados lidos do armazenamento. Devolve null se algum registro estiver corrompido. */
 export function validarDados(valor: unknown): Livro | null {
   if (!ehObjeto(valor) || !ehObjeto(valor.inicial)) return null
@@ -45,5 +60,6 @@ export function validarDados(valor: unknown): Livro | null {
   const lancamentos = valor.lancamentos.map(lerLancamento)
   const fixos = valor.fixos.map(lerFixo)
   if (!lancamentos.every((l) => l !== null) || !fixos.every((f) => f !== null)) return null
-  return { inicial: { caixa, investido }, lancamentos, fixos }
+  const categorias = lerCategorias(valor.categorias)
+  return categorias && { inicial: { caixa, investido }, lancamentos, fixos, categorias }
 }

@@ -36,15 +36,15 @@ export interface Livro {
   inicial: Saldos
   lancamentos: Lancamento[]
   fixos: LancamentoFixo[]
+  /** Categorias de cada tipo, na ordem em que aparecem. "Outros" está sempre presente. */
+  categorias: Record<TipoLancamento, string[]>
 }
 
-export const DADOS_INICIAIS: Livro = {
-  inicial: { caixa: 0, investido: 0 },
-  lancamentos: [],
-  fixos: [],
-}
+/** Recebe o que fica sem categoria. Não pode ser removida nem renomeada. */
+export const CATEGORIA_RESERVA = 'Outros'
 
-export const CATEGORIAS: Record<TipoLancamento, readonly string[]> = {
+/** As que já vêm prontas. A pessoa pode mudar todas, menos "Outros". */
+export const CATEGORIAS_INICIAIS: Record<TipoLancamento, string[]> = {
   gasto: [
     'Moradia', 'Mercado', 'Restaurantes', 'Transporte', 'Saúde',
     'Educação', 'Lazer', 'Compras', 'Assinaturas', 'Outros',
@@ -52,4 +52,11 @@ export const CATEGORIAS: Record<TipoLancamento, readonly string[]> = {
   ganho: ['Salário', 'Renda extra', 'Presente', 'Outros'],
   investimento: ['Caixinha', 'Renda fixa', 'Ações', 'Outros'],
   resgate: ['Caixinha', 'Renda fixa', 'Ações', 'Outros'],
+}
+
+export const DADOS_INICIAIS: Livro = {
+  inicial: { caixa: 0, investido: 0 },
+  lancamentos: [],
+  fixos: [],
+  categorias: CATEGORIAS_INICIAIS,
 }

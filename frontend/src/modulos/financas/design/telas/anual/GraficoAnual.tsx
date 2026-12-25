@@ -1,7 +1,8 @@
 import { useMediaQuery, type Theme } from '@mui/material'
 import { BarChart } from '@mui/x-charts/BarChart'
 import { dataDaChave } from '../../../../../compartilhado/funcionalidades/tempo'
-import { formatarReais } from '../../../dominio/dinheiro'
+import { useValoresOcultos } from '../../../../../compartilhado/funcionalidades/valoresOcultos'
+import { useReais } from '../../../funcionalidades/useReais'
 import type { ResumoMes } from '../../../dominio/resumo'
 import { CORES } from '../../cores'
 
@@ -14,6 +15,8 @@ const SERIES = [
 ] as const
 
 export function GraficoAnual({ meses }: { meses: ResumoMes[] }) {
+  const reais = useReais()
+  const ocultos = useValoresOcultos()
   const estreita = useMediaQuery((tema: Theme) => tema.breakpoints.down('sm'))
 
   return (
@@ -38,12 +41,12 @@ export function GraficoAnual({ meses }: { meses: ResumoMes[] }) {
           barGapRatio: 0.1,
         },
       ]}
-      yAxis={[{ width: 52, valueFormatter: (centavos: number) => compacto.format(centavos / 100) }]}
+      yAxis={[{ width: 52, valueFormatter: (centavos: number) => (ocultos ? '••' : compacto.format(centavos / 100)) }]}
       series={SERIES.map(({ campo, label }) => ({
         label,
         color: CORES[campo],
         data: meses.map((m) => m[campo]),
-        valueFormatter: (centavos: number | null) => formatarReais(centavos ?? 0),
+        valueFormatter: (centavos: number | null) => reais(centavos ?? 0),
       }))}
     />
   )

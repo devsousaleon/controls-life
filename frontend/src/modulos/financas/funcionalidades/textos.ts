@@ -1,4 +1,13 @@
+import type { FiltroTipo } from '../dominio/resumo'
 import type { TipoLancamento } from '../dominio/tipos'
+
+export const NOMES_FILTRO: Record<Exclude<FiltroTipo, 'todos'>, string> = {
+  gasto: 'Gastos',
+  ganho: 'Ganhos',
+  investimento: 'Investimentos',
+  resgate: 'Resgates',
+  investido: 'Investido e resgatado',
+}
 
 export const NOMES_TIPO: Record<TipoLancamento, string> = {
   gasto: 'Gasto',

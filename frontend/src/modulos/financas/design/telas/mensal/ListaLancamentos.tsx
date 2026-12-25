@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Box, Button, ButtonBase, MenuItem, TextField, Typography } from '@mui/material'
+import { Box, Button, ButtonBase, Chip, MenuItem, TextField, Typography } from '@mui/material'
 import { Cartao } from '../../../../../compartilhado/design/Cartao'
 import { dataDaChave } from '../../../../../compartilhado/funcionalidades/tempo'
-import { formatarReais } from '../../../dominio/dinheiro'
-import { efeitoNoCaixa } from '../../../dominio/resumo'
+import { efeitoNoCaixa, passaNoFiltro, type FiltroTipo } from '../../../dominio/resumo'
 import { TIPOS, type Lancamento, type TipoLancamento } from '../../../dominio/tipos'
 import { exportarCsv } from '../../../funcionalidades/exportarCsv'
-import { NOMES_TIPO } from '../../../funcionalidades/textos'
+import { NOMES_FILTRO, NOMES_TIPO } from '../../../funcionalidades/textos'
+import { useReais } from '../../../funcionalidades/useReais'
 import { CORES } from '../../cores'
 
 const COR_TIPO: Record<TipoLancamento, string> = {
@@ -21,31 +21,51 @@ const normalizar = (texto: string) =>
 
 interface Props {
   lancamentos: Lancamento[]
-  periodo: string
+  nomeDoPeriodo: string
+  /** Parte do nome do arquivo exportado. */
+  arquivo: string
+  filtro: FiltroTipo
+  aoFiltrar: (filtro: FiltroTipo) => void
   aoEditar: (lancamento: Lancamento) => void
 }
 
-export function ListaLancamentos({ lancamentos, periodo, aoEditar }: Props) {
+export function ListaLancamentos({
+  lancamentos,
+  nomeDoPeriodo,
+  arquivo,
+  filtro,
+  aoFiltrar,
+  aoEditar,
+}: Props) {
+  const reais = useReais()
   const [busca, setBusca] = useState('')
-  const [tipo, setTipo] = useState<TipoLancamento | 'todos'>('todos')
   const procurado = normalizar(busca.trim())
   const visiveis = lancamentos.filter(
     (l) =>
-      (tipo === 'todos' || l.tipo === tipo) &&
+      passaNoFiltro(l, filtro) &&
       normalizar(`${l.nome} ${l.categoria} ${l.observacao}`).includes(procurado),
   )
 
   return (
     <Cartao>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mb: 1.5 }}>
         <Typography variant="h2">Lançamentos</Typography>
+        {filtro !== 'todos' && (
+          <Chip
+            color="primary"
+            label={`Filtro: ${NOMES_FILTRO[filtro]}`}
+            onDelete={() => aoFiltrar('todos')}
+          />
+        )}
         {lancamentos.length > 0 && (
-          <Button onClick={() => exportarCsv(lancamentos, periodo)}>Exportar CSV</Button>
+          <Button sx={{ ml: 'auto' }} onClick={() => exportarCsv(lancamentos, arquivo)}>
+            Exportar CSV
+          </Button>
         )}
       </Box>
       {lancamentos.length === 0 ? (
         <Typography color="textSecondary" sx={{ py: 5, textAlign: 'center' }}>
-          Nenhum lançamento neste mês.
+          Nenhum lançamento {nomeDoPeriodo}.
         </Typography>
       ) : (
         <>
@@ -61,8 +81,8 @@ export function ListaLancamentos({ lancamentos, periodo, aoEditar }: Props) {
               select
               size="small"
               label="Tipo"
-              value={tipo}
-              onChange={(e) => setTipo(e.target.value as TipoLancamento | 'todos')}
+              value={filtro}
+              onChange={(e) => aoFiltrar(e.target.value as FiltroTipo)}
             >
               <MenuItem value="todos">Todos</MenuItem>
               {TIPOS.map((t) => (
@@ -70,6 +90,7 @@ export function ListaLancamentos({ lancamentos, periodo, aoEditar }: Props) {
                   {NOMES_TIPO[t]}
                 </MenuItem>
               ))}
+              <MenuItem value="investido">{NOMES_FILTRO.investido}</MenuItem>
             </TextField>
           </Box>
           {visiveis.length === 0 && (
@@ -115,7 +136,7 @@ export function ListaLancamentos({ lancamentos, periodo, aoEditar }: Props) {
                         component="span"
                         sx={{ display: 'block', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}
                       >
-                        {efeito > 0 ? '+' : '−'} {formatarReais(l.valor)}
+                        {efeito > 0 ? '+' : '−'} {reais(l.valor)}
                       </Typography>
                       <Typography component="span" variant="body2" color="textSecondary">
                         <Box

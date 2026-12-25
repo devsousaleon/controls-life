@@ -1,12 +1,13 @@
 import { Box, Button, Typography } from '@mui/material'
 import { Cartao } from '../../../../../compartilhado/design/Cartao'
-import { formatarReais } from '../../../dominio/dinheiro'
+import { useReais } from '../../../funcionalidades/useReais'
 import type { LancamentoFixo } from '../../../dominio/tipos'
 import { encerrarFixo } from '../../../funcionalidades/acoes'
 import { NOMES_TIPO } from '../../../funcionalidades/textos'
 
 /** O que se repete todo mês, com a opção de parar. */
 export function LancamentosFixos({ fixos }: { fixos: LancamentoFixo[] }) {
+  const reais = useReais()
   return (
     <Cartao>
       <Typography variant="h2" sx={{ mb: 1 }}>
@@ -20,7 +21,7 @@ export function LancamentosFixos({ fixos }: { fixos: LancamentoFixo[] }) {
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography sx={{ overflowWrap: 'anywhere' }}>{fixo.nome}</Typography>
             <Typography variant="body2" color="textSecondary">
-              {NOMES_TIPO[fixo.tipo]} de {formatarReais(fixo.valor)}, dia {fixo.dia}
+              {NOMES_TIPO[fixo.tipo]} de {reais(fixo.valor)}, dia {fixo.dia}
             </Typography>
           </Box>
           <Button aria-label={`Encerrar ${fixo.nome}`} onClick={() => encerrarFixo(fixo.id)}>

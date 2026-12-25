@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material'
 import { Cartao } from '../../../../../compartilhado/design/Cartao'
 import { dataDaChave, formatarData } from '../../../../../compartilhado/funcionalidades/tempo'
-import { formatarReais } from '../../../dominio/dinheiro'
+import { useReais } from '../../../funcionalidades/useReais'
 import { resumir, resumoPorMes, type ResumoMes } from '../../../dominio/resumo'
 import type { Lancamento } from '../../../dominio/tipos'
 import { CartaoCategorias } from '../../componentes/CartaoCategorias'
@@ -19,6 +19,7 @@ const maiorMes = (meses: ResumoMes[], campo: 'ganhos' | 'gastos') =>
   meses.reduce((maior, mes) => (mes[campo] > maior[campo] ? mes : maior))
 
 function Destaque({ nome, detalhe, valor }: { nome: string; detalhe: string; valor: number }) {
+  const reais = useReais()
   return (
     <Box
       sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, py: 1.25, borderTop: 1, borderColor: 'divider' }}
@@ -29,12 +30,13 @@ function Destaque({ nome, detalhe, valor }: { nome: string; detalhe: string; val
           {detalhe}
         </Typography>
       </Box>
-      <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{formatarReais(valor)}</Typography>
+      <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{reais(valor)}</Typography>
     </Box>
   )
 }
 
 export default function AnualTela({ ano, lancamentos }: Props) {
+  const reais = useReais()
   const resumo = resumir(lancamentos)
   const meses = resumoPorMes(lancamentos, ano)
   const maisGastos = maiorMes(meses, 'gastos')
@@ -71,7 +73,7 @@ export default function AnualTela({ ano, lancamentos }: Props) {
                 />
                 {nome}
               </Typography>
-              <Typography sx={{ fontSize: '1.2rem', fontWeight: 700 }}>{formatarReais(valor)}</Typography>
+              <Typography sx={{ fontSize: '1.2rem', fontWeight: 700 }}>{reais(valor)}</Typography>
             </Box>
           ))}
         </Box>

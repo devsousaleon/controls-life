@@ -14,12 +14,13 @@ import {
   ToggleButtonGroup,
   Typography,
 } from '@mui/material'
-import { formatarDecimal, formatarReais, lerDinheiro } from '../../dominio/dinheiro'
+import { formatarDecimal, lerDinheiro } from '../../dominio/dinheiro'
 import { efeitoNoCaixa, saldosAtuais } from '../../dominio/resumo'
-import { CATEGORIAS, TIPOS, type Lancamento, type TipoLancamento } from '../../dominio/tipos'
+import { TIPOS, type Lancamento, type TipoLancamento } from '../../dominio/tipos'
 import { criarLancamento, editarLancamento, excluirLancamento } from '../../funcionalidades/acoes'
 import { EXPLICACOES, NOMES_TIPO, PERGUNTAS } from '../../funcionalidades/textos'
 import { useFinancas } from '../../funcionalidades/useFinancas'
+import { useReais } from '../../funcionalidades/useReais'
 import {
   validarLancamento,
   type ErrosLancamento,
@@ -28,13 +29,20 @@ import {
 
 interface Props {
   hoje: string
+  /** Data sugerida para um lançamento novo. */
+  dataInicial: string
   /** Sem lançamento, abre para criar. */
   lancamento?: Lancamento
   aoFechar: () => void
 }
 
-export function LancamentoDialog({ hoje, lancamento, aoFechar }: Props) {
+export function LancamentoDialog({ hoje, dataInicial, lancamento, aoFechar }: Props) {
   const livro = useFinancas()
+  const reais = useReais()
+  /** Um backup pode trazer uma categoria que não está na lista; ela continua valendo. */
+  const categoriasDe = (tipo: TipoLancamento) => [
+    ...new Set([...livro.categorias[tipo], ...(lancamento?.tipo === tipo ? [lancamento.categoria] : [])]),
+  ]
   const ehFixo = livro.fixos.some((f) => f.id === lancamento?.fixoId)
   const [mensal, setMensal] = useState(false)
   const [erros, setErros] = useState<ErrosLancamento>({})
@@ -43,7 +51,7 @@ export function LancamentoDialog({ hoje, lancamento, aoFechar }: Props) {
     nome: lancamento?.nome ?? '',
     valor: lancamento ? formatarDecimal(lancamento.valor) : '',
     categoria: lancamento?.categoria ?? '',
-    data: lancamento?.data ?? hoje,
+    data: lancamento?.data ?? dataInicial,
     observacao: lancamento?.observacao ?? '',
   })
 
@@ -58,12 +66,12 @@ export function LancamentoDialog({ hoje, lancamento, aoFechar }: Props) {
   }
 
   function mudarTipo(tipo: TipoLancamento) {
-    mudar({ tipo, categoria: CATEGORIAS[tipo].includes(form.categoria) ? form.categoria : '' })
+    mudar({ tipo, categoria: categoriasDe(tipo).includes(form.categoria) ? form.categoria : '' })
   }
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
-    const resultado = validarLancamento(form, hoje)
+    const resultado = validarLancamento(form, hoje, categoriasDe(form.tipo))
     if (!resultado.ok) {
       setErros(resultado.erros)
       return
@@ -119,7 +127,7 @@ export function LancamentoDialog({ hoje, lancamento, aoFechar }: Props) {
           <TextField label={PERGUNTAS[form.tipo]} {...campo('nome')} />
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2.5 }}>
             <TextField select label="Categoria" {...campo('categoria')}>
-              {CATEGORIAS[form.tipo].map((categoria) => (
+              {categoriasDe(form.tipo).map((categoria) => (
                 <MenuItem key={categoria} value={categoria}>
                   {categoria}
                 </MenuItem>
@@ -139,7 +147,7 @@ export function LancamentoDialog({ hoje, lancamento, aoFechar }: Props) {
           />
           {caixaDepois !== null && !mensal && (
             <Typography color="textSecondary">
-              Em caixa depois: <strong>{formatarReais(caixaDepois)}</strong>
+              Em caixa depois: <strong>{reais(caixaDepois)}</strong>
             </Typography>
           )}
         </DialogContent>

@@ -2,33 +2,44 @@ import { useEffect } from 'react'
 import { CssBaseline, ThemeProvider } from '@mui/material'
 import { BotaoBackup } from './backup/design/BotaoBackup'
 import { BotaoConfiguracoes } from './configuracoes/design/BotaoConfiguracoes'
+import { BotaoCor } from './design/BotaoCor'
+import { BotaoOcultar } from './design/BotaoOcultar'
 import { BotaoTema } from './design/BotaoTema'
+import { ComboModulos } from './design/ComboModulos'
+import { useCor } from './design/cor'
 import { RetornoSnackbar } from '../compartilhado/design/RetornoSnackbar'
-import { SwitchModulos } from './design/SwitchModulos'
 import { temas } from './design/temas'
 import { modulos } from './navegacao/modulos'
 import { AvisoCopias } from './recuperacao/design/AvisoCopias'
 import { useModuloAtivo } from './navegacao/useModuloAtivo'
 
 export function App() {
-  const { id, nome, Tela } = useModuloAtivo()
+  const modulo = useModuloAtivo()
+  const cor = useCor()
+  const { nome, Tela } = modulo
 
   useEffect(() => {
     document.title = `${nome} | Controls Life`
   }, [nome])
 
   return (
-    <ThemeProvider theme={temas[id]} defaultMode="system">
+    <ThemeProvider theme={temas[cor]} defaultMode="system">
       <CssBaseline enableColorScheme />
-      <div className="topo">
-        <span className="marca">Controls Life</span>
-        <SwitchModulos ativo={id} />
-        <div className="ferramentas">
-          <BotaoBackup />
-          <BotaoConfiguracoes />
-          <BotaoTema />
+      <header className="topo">
+        <div className="painel">
+          <span className="marca">
+            Controls <span className="marca__destaque">Life</span>
+          </span>
+          <ComboModulos ativo={modulo} />
+          <div className="ferramentas">
+            <BotaoOcultar />
+            <BotaoBackup />
+            <BotaoConfiguracoes />
+            <BotaoCor />
+            <BotaoTema />
+          </div>
         </div>
-      </div>
+      </header>
       <main className="pagina">
         <AvisoCopias />
         <Tela />
