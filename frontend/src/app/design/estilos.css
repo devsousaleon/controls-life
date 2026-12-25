@@ -59,3 +59,100 @@
     animation-duration: 1ms !important;
   }
 }
+
+/* Fundo animado. Só transform é animado, para não pesar. Os tons vizinhos saem da cor do sistema. */
+.fundo {
+  --cor: var(--mui-palette-primary-main);
+  --cor-vizinha: oklch(from var(--cor) l c calc(h + 30));
+  --cor-oposta: oklch(from var(--cor) l c calc(h - 30));
+  --forca: 26%;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fundo__luz,
+.fundo__anel {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.fundo__luz {
+  width: max(70vw, 40rem);
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tom) var(--forca), transparent), transparent);
+  animation: flutuar 24s ease-in-out infinite alternate;
+}
+
+.fundo__luz--a {
+  --tom: var(--cor);
+  --x: 28vw;
+  --y: 22vh;
+  top: -35vh;
+  left: -20vw;
+}
+
+.fundo__luz--b {
+  --tom: var(--cor-vizinha);
+  --x: -30vw;
+  --y: 26vh;
+  top: -10vh;
+  right: -28vw;
+  animation-duration: 31s;
+}
+
+.fundo__luz--c {
+  --tom: var(--cor-oposta);
+  --x: 26vw;
+  --y: -28vh;
+  bottom: -55vh;
+  left: 5vw;
+  animation-duration: 27s;
+}
+
+.fundo__anel {
+  aspect-ratio: 1;
+  border: 2px solid color-mix(in srgb, var(--cor) 30%, transparent);
+  animation: flutuar 19s ease-in-out infinite alternate;
+}
+
+.fundo__anel--a {
+  --x: -8vw;
+  --y: 30vh;
+  top: 8vh;
+  right: 6vw;
+  width: 13rem;
+}
+
+.fundo__anel--b {
+  --x: 10vw;
+  --y: -34vh;
+  bottom: 6vh;
+  left: -4rem;
+  width: 18rem;
+  animation-duration: 26s;
+}
+
+.fundo__anel--c {
+  --x: -22vw;
+  --y: -18vh;
+  right: 24vw;
+  bottom: -3rem;
+  width: 8rem;
+  animation-duration: 22s;
+}
+
+@keyframes flutuar {
+  to {
+    transform: translate(var(--x), var(--y)) scale(1.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fundo__luz,
+  .fundo__anel {
+    animation: none;
+  }
+}

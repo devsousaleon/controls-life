@@ -67,11 +67,17 @@ export function CelulaDia({ data, agora, foraDoMes, ocorrencias, aoAbrir }: Prop
         p: 1,
         borderRadius: 1,
         textAlign: 'left',
-        bgcolor: foraDoMes ? 'transparent' : 'background.paper',
+        bgcolor: foraDoMes
+          ? 'color-mix(in srgb, var(--mui-palette-background-paper) 65%, transparent)'
+          : 'background.paper',
         color: foraDoMes ? 'text.secondary' : 'text.primary',
         outline: hoje ? '2px solid' : 'none',
         outlineColor: 'primary.main',
-        '&:hover': { bgcolor: 'action.hover' },
+        // Por cima da cor da célula, para o fundo animado não aparecer através dela.
+        '&:hover': {
+          backgroundImage:
+            'linear-gradient(var(--mui-palette-action-hover), var(--mui-palette-action-hover))',
+        },
         '&:focus-visible': { outline: '2px solid', outlineColor: 'text.primary' },
       }}
     >

@@ -18,7 +18,8 @@ export function PaginaModulo({ titulo, descricao, acoes, children }: Props) {
       >
         <Box sx={{ mr: 'auto' }}>
           <Typography variant="h1">{titulo}</Typography>
-          <Typography color="textSecondary">{descricao}</Typography>
+          {/* Fica direto sobre o fundo animado, então usa a cor de maior contraste. */}
+          <Typography>{descricao}</Typography>
         </Box>
         {acoes}
       </Box>

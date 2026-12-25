@@ -31,7 +31,7 @@ export function MesTela({ agenda, agora, dia, aoAbrir, aoAbrirDia }: Props) {
         }}
       >
         {DIAS_SEMANA.map(({ curto }) => (
-          <Typography key={curto} variant="body2" color="textSecondary" sx={{ pl: 1 }}>
+          <Typography key={curto} variant="body2" sx={{ pl: 1, fontWeight: 600 }}>
             {curto}
           </Typography>
         ))}

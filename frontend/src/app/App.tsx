@@ -6,6 +6,7 @@ import { BotaoCor } from './design/BotaoCor'
 import { BotaoOcultar } from './design/BotaoOcultar'
 import { BotaoTema } from './design/BotaoTema'
 import { ComboModulos } from './design/ComboModulos'
+import { FundoAnimado } from './design/FundoAnimado'
 import { useCor } from './design/cor'
 import { RetornoSnackbar } from '../compartilhado/design/RetornoSnackbar'
 import { temas } from './design/temas'
@@ -25,6 +26,7 @@ export function App() {
   return (
     <ThemeProvider theme={temas[cor]} defaultMode="system">
       <CssBaseline enableColorScheme />
+      <FundoAnimado />
       <header className="topo">
         <div className="painel">
           <span className="marca">

@@ -67,7 +67,7 @@ export function RotinaTela() {
       }
       acoes={
         <>
-          <Box>
+          <Box sx={{ bgcolor: 'background.paper', borderRadius: 1 }}>
             <Button onClick={() => setEscolhido(mover(visao, dia, -1))}>Anterior</Button>
             <Button onClick={() => setEscolhido(null)}>Hoje</Button>
             <Button onClick={() => setEscolhido(mover(visao, dia, 1))}>Próximo</Button>

@@ -38,6 +38,10 @@ function criarTema(claro: string, escuro: string) {
     },
     components: {
       MuiButton: { defaultProps: { disableElevation: true } },
+      // Alguns seletores ficam direto sobre o fundo animado.
+      MuiToggleButtonGroup: {
+        styleOverrides: { root: { backgroundColor: 'var(--mui-palette-background-paper)' } },
+      },
     },
   })
 }

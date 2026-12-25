@@ -37,7 +37,7 @@ export default function HistoricoTela({ seletor }: { seletor: ReactNode }) {
       descricao={formatarData(dataDaChave(`${mes}-01`), { month: 'long', year: 'numeric' })}
       acoes={
         <>
-          <Box>
+          <Box sx={{ bgcolor: 'background.paper', borderRadius: 1 }}>
             <Button onClick={() => setMes(somarMeses(mes, -1))}>Mês anterior</Button>
             <Button disabled={mes >= mesAtual} onClick={() => setMes(somarMeses(mes, 1))}>
               Próximo mês
