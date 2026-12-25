@@ -1,7 +1,13 @@
 import { mostrarRetorno } from '../../../compartilhado/funcionalidades/retorno'
 import { tentarSalvar } from '../../../compartilhado/funcionalidades/tentarSalvar'
 import { financasStore } from '../composicao'
-import type { CamposLancamento, Saldos } from '../dominio/tipos'
+import type {
+  CamposFixo,
+  CamposLancamento,
+  LimiteCategoria,
+  Saldos,
+  TipoLancamento,
+} from '../dominio/tipos'
 
 /** Executa uma mudança e oferece desfazer. Devolve false se não foi possível salvar. */
 function comDesfazer(mensagem: string, mudar: () => void): boolean {
@@ -36,6 +42,26 @@ export const excluirLancamento = (id: string) =>
 
 export const encerrarFixo = (id: string) =>
   comDesfazer('Repetição encerrada.', () => financasStore.encerrarFixo(id))
+
+export const editarFixo = (id: string, campos: CamposFixo, hoje: string) =>
+  comDesfazer('Próximos lançamentos atualizados.', () => financasStore.editarFixo(id, campos, hoje))
+
+export const criarCategoria = (tipo: TipoLancamento, nome: string) =>
+  comDesfazer('Categoria criada.', () => financasStore.criarCategoria(tipo, nome))
+
+export const removerCategoria = (tipo: TipoLancamento, nome: string) =>
+  comDesfazer('Categoria removida. O que estava nela foi para Outros.', () =>
+    financasStore.removerCategoria(tipo, nome),
+  )
+
+export const definirLimites = (limites: LimiteCategoria[]) =>
+  comDesfazer('Limites salvos.', () => financasStore.definirLimites(limites))
+
+export const recategorizar = (ids: ReadonlySet<string>, tipo: TipoLancamento, categoria: string) =>
+  comDesfazer(
+    ids.size === 1 ? 'Categoria de 1 lançamento trocada.' : `Categoria de ${ids.size} lançamentos trocada.`,
+    () => financasStore.recategorizar(ids, tipo, categoria),
+  )
 
 export const ajustarSaldos = (saldos: Saldos) =>
   comDesfazer('Saldos atualizados.', () => financasStore.ajustarSaldos(saldos))

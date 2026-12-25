@@ -4,6 +4,7 @@ import {
   TIPOS,
   type Lancamento,
   type LancamentoFixo,
+  type LimiteCategoria,
   type Livro,
   type TipoLancamento,
 } from '../dominio/tipos'
@@ -35,6 +36,25 @@ function lerFixo(v: unknown): LancamentoFixo | null {
   return { ...comuns, dia, ultimoMes }
 }
 
+/** Saves antigos não têm categorias próprias nem limites. */
+function lerCategorias(v: unknown): Livro['categorias'] | null {
+  if (v !== undefined && !ehObjeto(v)) return null
+  const listas = TIPOS.map((tipo) => [tipo, v?.[tipo] ?? []] as const)
+  if (!listas.every(([, lista]) => Array.isArray(lista) && lista.every(ehTexto))) return null
+  return Object.fromEntries(listas) as Livro['categorias']
+}
+
+function lerLimites(v: unknown): LimiteCategoria[] | null {
+  if (v === undefined) return []
+  if (!Array.isArray(v)) return null
+  const limites = v.map((item) =>
+    ehObjeto(item) && ehTexto(item.categoria) && ehInteiro(item.valor) && item.valor > 0
+      ? { categoria: item.categoria, valor: item.valor }
+      : null,
+  )
+  return limites.every((l) => l !== null) ? limites : null
+}
+
 /** Confere os dados lidos do armazenamento. Devolve null se algum registro estiver corrompido. */
 export function validarDados(valor: unknown): Livro | null {
   if (!ehObjeto(valor) || !ehObjeto(valor.inicial)) return null
@@ -45,5 +65,8 @@ export function validarDados(valor: unknown): Livro | null {
   const lancamentos = valor.lancamentos.map(lerLancamento)
   const fixos = valor.fixos.map(lerFixo)
   if (!lancamentos.every((l) => l !== null) || !fixos.every((f) => f !== null)) return null
-  return { inicial: { caixa, investido }, lancamentos, fixos }
+  const categorias = lerCategorias(valor.categorias)
+  const limites = lerLimites(valor.limites)
+  if (!categorias || !limites) return null
+  return { inicial: { caixa, investido }, lancamentos, fixos, categorias, limites }
 }

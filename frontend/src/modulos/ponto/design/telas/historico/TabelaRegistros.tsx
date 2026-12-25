@@ -43,7 +43,15 @@ export function TabelaRegistros({ linhas, hoje, aoCorrigir }: Props) {
           {linhas.toReversed().map(({ data, dia, total, saldo }) => {
             const nome = formatarData(dataDaChave(data), { weekday: 'short', day: 'numeric' })
             return (
-              <TableRow key={data} hover>
+              <TableRow
+                key={data}
+                hover
+                sx={
+                  saldo === null && data !== hoje
+                    ? { bgcolor: 'color-mix(in srgb, var(--mui-palette-warning-main) 12%, transparent)' }
+                    : undefined
+                }
+              >
                 <TableCell component="th" scope="row" sx={{ fontWeight: 600 }}>
                   {nome}
                 </TableCell>

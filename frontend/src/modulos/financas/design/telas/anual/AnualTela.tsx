@@ -1,16 +1,23 @@
+import type { ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
 import { Cartao } from '../../../../../compartilhado/design/Cartao'
 import { dataDaChave, formatarData } from '../../../../../compartilhado/funcionalidades/tempo'
-import { formatarReais } from '../../../dominio/dinheiro'
+import { patrimonioPorMes } from '../../../dominio/previsao'
 import { resumir, resumoPorMes, type ResumoMes } from '../../../dominio/resumo'
-import type { Lancamento } from '../../../dominio/tipos'
-import { CartaoCategorias } from '../../componentes/CartaoCategorias'
+import type { Lancamento, Livro } from '../../../dominio/tipos'
+import { useReais } from '../../../funcionalidades/useReais'
 import { CORES } from '../../cores'
 import { GraficoAnual } from './GraficoAnual'
+import { GraficoPatrimonio } from './GraficoPatrimonio'
 
 interface Props {
+  livro: Livro
   ano: string
+  hoje: string
   lancamentos: Lancamento[]
+  categorias: ReactNode
+  lista: ReactNode
+  aoAbrirMes: (mes: string) => void
 }
 
 const nomeDoMes = ({ mes }: ResumoMes) => formatarData(dataDaChave(`${mes}-01`), { month: 'long' })
@@ -19,6 +26,7 @@ const maiorMes = (meses: ResumoMes[], campo: 'ganhos' | 'gastos') =>
   meses.reduce((maior, mes) => (mes[campo] > maior[campo] ? mes : maior))
 
 function Destaque({ nome, detalhe, valor }: { nome: string; detalhe: string; valor: number }) {
+  const reais = useReais()
   return (
     <Box
       sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, py: 1.25, borderTop: 1, borderColor: 'divider' }}
@@ -29,12 +37,14 @@ function Destaque({ nome, detalhe, valor }: { nome: string; detalhe: string; val
           {detalhe}
         </Typography>
       </Box>
-      <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{formatarReais(valor)}</Typography>
+      <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{reais(valor)}</Typography>
     </Box>
   )
 }
 
-export default function AnualTela({ ano, lancamentos }: Props) {
+export default function AnualTela({ livro, ano, hoje, lancamentos, categorias, lista, aoAbrirMes }: Props) {
+  const reais = useReais()
+  const patrimonio = patrimonioPorMes(livro, ano, hoje)
   const resumo = resumir(lancamentos)
   const meses = resumoPorMes(lancamentos, ano)
   const maisGastos = maiorMes(meses, 'gastos')
@@ -71,11 +81,21 @@ export default function AnualTela({ ano, lancamentos }: Props) {
                 />
                 {nome}
               </Typography>
-              <Typography sx={{ fontSize: '1.2rem', fontWeight: 700 }}>{formatarReais(valor)}</Typography>
+              <Typography sx={{ fontSize: '1.2rem', fontWeight: 700 }}>{reais(valor)}</Typography>
             </Box>
           ))}
         </Box>
-        <GraficoAnual meses={meses} />
+        <GraficoAnual meses={meses} aoAbrirMes={aoAbrirMes} />
+        <Typography variant="body2" color="textSecondary">
+          Clique em um mês para abrir os detalhes dele.
+        </Typography>
+      </Cartao>
+      <Cartao>
+        <Typography variant="h2">Evolução do patrimônio</Typography>
+        <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
+          Caixa mais investido no fim de cada mês. Ao ajustar os saldos, os meses anteriores mudam junto.
+        </Typography>
+        <GraficoPatrimonio meses={patrimonio} />
       </Cartao>
       <Box
         sx={{
@@ -85,7 +105,7 @@ export default function AnualTela({ ano, lancamentos }: Props) {
           gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1.4fr) minmax(0, 1fr)' },
         }}
       >
-        <CartaoCategorias lancamentos={lancamentos} />
+        {categorias}
         <Cartao>
           <Typography variant="h2" sx={{ mb: 1 }}>
             Destaques do ano
@@ -103,6 +123,7 @@ export default function AnualTela({ ano, lancamentos }: Props) {
           />
         </Cartao>
       </Box>
+      {lista}
     </Box>
   )
 }

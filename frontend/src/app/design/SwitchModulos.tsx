@@ -1,16 +1,16 @@
 import type { CSSProperties } from 'react'
-import { modulos, type ModuloId } from '../navegacao/modulos'
+import { paginas, type PaginaId } from '../navegacao/paginas'
 
-export function SwitchModulos({ ativo }: { ativo: ModuloId }) {
+export function SwitchModulos({ ativo }: { ativo: PaginaId }) {
   const posicao = {
-    '--total': modulos.length,
-    '--indice': modulos.findIndex((m) => m.id === ativo),
+    '--total': paginas.length,
+    '--indice': paginas.findIndex((m) => m.id === ativo),
   } as CSSProperties
 
   return (
     <nav className="switch" aria-label="Módulos" style={posicao}>
       <span className="switch__marcador" aria-hidden="true" />
-      {modulos.map((m) => (
+      {paginas.map((m) => (
         <a
           key={m.id}
           className="switch__opcao"

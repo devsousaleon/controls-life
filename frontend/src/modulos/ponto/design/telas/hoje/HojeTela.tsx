@@ -9,24 +9,14 @@ import {
   formatarHorario,
 } from '../../../../../compartilhado/funcionalidades/tempo'
 import { useAgora } from '../../../../../compartilhado/funcionalidades/useAgora'
-import { minutosTrabalhados, preverHorarios, proximaEtapa } from '../../../dominio/jornada'
-import type { DiaDePonto } from '../../../dominio/tipos'
+import { minutosTrabalhados, proximaEtapa } from '../../../dominio/jornada'
 import { baterPonto } from '../../../funcionalidades/acoes'
-import { ACOES, NOMES } from '../../../funcionalidades/textos'
+import { ACOES, mensagemDoDia } from '../../../funcionalidades/textos'
 import { usePonto } from '../../../funcionalidades/usePonto'
 import { RegistroDialog } from '../../componentes/RegistroDialog'
 import { EtapasDoDia } from './EtapasDoDia'
 import { PreferenciasAviso } from './PreferenciasAviso'
 
-function mensagemDoDia(dia: DiaDePonto, agora: number): string {
-  const etapa = proximaEtapa(dia)
-  if (!etapa) return `Jornada encerrada, com ${formatarDuracao(minutosTrabalhados(dia))} trabalhadas.`
-  const previsto = preverHorarios(dia)[etapa]
-  if (previsto === undefined) return 'Registre a entrada quando começar a trabalhar.'
-  return agora >= previsto
-    ? `Hora de bater o ponto: ${NOMES[etapa].toLowerCase()}, prevista para ${formatarHorario(previsto)}.`
-    : `${NOMES[etapa]} às ${formatarHorario(previsto)}, daqui a ${formatarDuracao(previsto - agora)}.`
-}
 
 export function HojeTela({ seletor }: { seletor: ReactNode }) {
   const agora = useAgora()

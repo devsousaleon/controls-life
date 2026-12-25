@@ -20,8 +20,12 @@ export type ResultadoLancamento =
 const TAMANHO_NOME = 80
 const TAMANHO_OBSERVACAO = 200
 
-/** Valida o que foi digitado no formulário de lançamento. */
-export function validarLancamento(form: FormularioLancamento, hoje: string): ResultadoLancamento {
+/** Valida o que foi digitado no formulário de lançamento. `categorias` são as aceitas para o tipo. */
+export function validarLancamento(
+  form: FormularioLancamento,
+  hoje: string,
+  categorias: readonly string[] = CATEGORIAS[form.tipo],
+): ResultadoLancamento {
   const erros: ErrosLancamento = {}
   const nome = form.nome.trim()
   const observacao = form.observacao.trim()
@@ -33,7 +37,7 @@ export function validarLancamento(form: FormularioLancamento, hoje: string): Res
   if (!nome) erros.nome = 'Informe uma descrição.'
   else if (nome.length > TAMANHO_NOME) erros.nome = `Use até ${TAMANHO_NOME} caracteres.`
 
-  if (!CATEGORIAS[form.tipo].includes(form.categoria)) erros.categoria = 'Escolha uma categoria.'
+  if (!categorias.includes(form.categoria)) erros.categoria = 'Escolha uma categoria.'
 
   if (!diaValido(form.data)) erros.data = 'Informe uma data válida.'
   else if (form.data > hoje) erros.data = 'Escolha hoje ou um dia anterior.'

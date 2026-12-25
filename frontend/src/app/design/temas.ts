@@ -1,5 +1,5 @@
 import { createTheme } from '@mui/material/styles'
-import type { ModuloId } from '../navegacao/modulos'
+import type { PaginaId } from '../navegacao/paginas'
 
 /** Tema do MUI com a cor de destaque de cada módulo, em claro e escuro. */
 function criarTema(claro: string, escuro: string) {
@@ -42,7 +42,8 @@ function criarTema(claro: string, escuro: string) {
   })
 }
 
-export const temas: Record<ModuloId, ReturnType<typeof criarTema>> = {
+export const temas: Record<PaginaId, ReturnType<typeof criarTema>> = {
+  inicio: criarTema('#0f6b7a', '#69c3d1'),
   financas: criarTema('#17714b', '#57c795'),
   rotina: criarTema('#3a55b4', '#93a9f5'),
   ponto: criarTema('#a2431c', '#f0976f'),

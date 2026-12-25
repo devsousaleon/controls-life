@@ -1,6 +1,6 @@
 import { somarMeses } from '../../../compartilhado/funcionalidades/tempo'
 import { saldosAtuais } from './resumo'
-import type { CamposLancamento, LancamentoFixo, Livro, Saldos } from './tipos'
+import type { CamposFixo, CamposLancamento, LancamentoFixo, Livro, Saldos } from './tipos'
 
 /** Data do lançamento fixo em um mês; dia 31 vira o último dia dos meses mais curtos. */
 export function dataNoMes(mes: string, dia: number): string {
@@ -81,6 +81,10 @@ export const excluir = (livro: Livro, id: string): Livro => ({
   ...livro,
   lancamentos: livro.lancamentos.filter((l) => l.id !== id),
 })
+
+/** Muda os próximos lançamentos de um fixo; o que já foi lançado continua igual. */
+export const editarFixo = (livro: Livro, id: string, campos: CamposFixo, hoje: string): Livro =>
+  lancarFixos({ ...livro, fixos: livro.fixos.map((f) => (f.id === id ? { ...f, ...campos } : f)) }, hoje)
 
 /** Para de repetir; o que já foi lançado continua. */
 export const encerrarFixo = (livro: Livro, id: string): Livro => ({

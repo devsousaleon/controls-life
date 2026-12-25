@@ -24,6 +24,17 @@ export function listarMes(
     })
 }
 
+/** Saldo de todos os dias completos até o fim de um mês ("AAAA-MM"). */
+export function saldoAcumulado(dias: Record<string, DiaDePonto>, ateMes: string): number {
+  return Object.entries(dias)
+    .filter(([data, dia]) => data.slice(0, 7) <= ateMes && diaCompleto(dia))
+    .reduce((soma, [, dia]) => soma + minutosTrabalhados(dia) - META_DIARIA, 0)
+}
+
+/** Dias passados em que faltou alguma batida. Hoje ainda pode ser completado. */
+export const diasIncompletos = (linhas: LinhaHistorico[], hoje: string) =>
+  linhas.filter((l) => l.saldo === null && l.data !== hoje)
+
 /** Saldo e média consideram apenas dias completos. */
 export function resumir(linhas: LinhaHistorico[]) {
   const completos = linhas.filter((l) => l.saldo !== null)

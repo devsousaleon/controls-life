@@ -3,7 +3,7 @@ import type { Repositorio } from '../../../compartilhado/funcionalidades/criarSt
 import { formatarHorario } from '../../../compartilhado/funcionalidades/tempo'
 import { calcularAviso } from '../dominio/aviso'
 import { minutosTrabalhados, preverHorarios } from '../dominio/jornada'
-import { listarMes, resumir } from '../dominio/resumo'
+import { diasIncompletos, listarMes, resumir, saldoAcumulado } from '../dominio/resumo'
 import { DADOS_INICIAIS, type DadosPonto, type DiaDePonto } from '../dominio/tipos'
 import { criarPontoStore } from '../funcionalidades/criarPontoStore'
 import { gerarCsv } from '../funcionalidades/exportarCsv'
@@ -29,6 +29,20 @@ describe('previsão dos horários', () => {
     expect(minutosTrabalhados(dia, h(15))).toBe(h(5))
     expect(minutosTrabalhados({ entrada: h(8), almoco: h(12) }, h(13))).toBe(h(4))
     expect(minutosTrabalhados(dia)).toBe(h(4))
+  })
+})
+
+describe('saldo acumulado e dias incompletos', () => {
+  const completo = { entrada: h(8), almoco: h(12), volta: h(14), saida: h(19) }
+  const dias = { '2026-11-10': completo, '2026-12-14': completo, '2026-12-15': { entrada: h(8) }, [HOJE]: { entrada: h(8) } }
+
+  it('soma os dias completos até o mês escolhido', () => {
+    expect([saldoAcumulado(dias, '2026-11'), saldoAcumulado(dias, '2026-12')]).toEqual([60, 120])
+  })
+
+  it('não aponta hoje como incompleto', () => {
+    const linhas = listarMes(dias, '2026-12', { dia: HOJE, minutos: h(10) })
+    expect(diasIncompletos(linhas, HOJE).map((l) => l.data)).toEqual(['2026-12-15'])
   })
 })
 

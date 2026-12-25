@@ -1,5 +1,5 @@
 import { Box, Typography } from '@mui/material'
-import { formatarReais } from '../../dominio/dinheiro'
+import { useReais } from '../../funcionalidades/useReais'
 
 export interface Barra {
   nome: string
@@ -9,6 +9,7 @@ export interface Barra {
 
 /** Comparação de valores em barras, com o número ao lado de cada uma. */
 export function BarrasHorizontais({ barras }: { barras: Barra[] }) {
+  const reais = useReais()
   const maior = Math.max(1, ...barras.map((b) => b.valor))
 
   return (
@@ -41,7 +42,7 @@ export function BarrasHorizontais({ barras }: { barras: Barra[] }) {
             component="span"
             sx={{ fontWeight: 600, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}
           >
-            {formatarReais(valor)}
+            {reais(valor)}
           </Typography>
         </Box>
       ))}

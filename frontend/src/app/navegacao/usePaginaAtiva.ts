@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { modulos, type Modulo } from './modulos'
+import { paginas, type Pagina } from './paginas'
 
 function assinar(aoMudar: () => void) {
   window.addEventListener('hashchange', aoMudar)
@@ -7,10 +7,10 @@ function assinar(aoMudar: () => void) {
 }
 
 /**
- * O módulo ativo vem da URL (ex.: #/rotina). Assim ele sobrevive ao recarregar
+ * A página ativa vem da URL (ex.: #/rotina). Assim ela sobrevive ao recarregar
  * a página e os botões voltar/avançar do navegador funcionam.
  */
-export function useModuloAtivo(): Modulo {
+export function usePaginaAtiva(): Pagina {
   const hash = useSyncExternalStore(assinar, () => window.location.hash)
-  return modulos.find((m) => hash === `#/${m.id}`) ?? modulos[0]
+  return paginas.find((p) => hash === `#/${p.id}`) ?? paginas[0]
 }

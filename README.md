@@ -26,8 +26,9 @@ controls-life/
     │   ├── backup/              salva e restaura todos os módulos em JSON
     │   ├── configuracoes/       escolha da pasta dos dados
     │   ├── limpeza/             apaga os dados de todos os módulos
-    │   ├── design/              temas claro e escuro e switch de módulos
-    │   ├── navegacao/           lista de módulos e módulo ativo
+    │   ├── design/              temas claro e escuro, ocultar valores e switch de páginas
+    │   ├── inicio/              tela Hoje, com o cartão `Resumo` de cada módulo
+    │   ├── navegacao/           lista de módulos, páginas e página ativa
     │   └── recuperacao/         aviso e cópia de dados que não puderam ser lidos
     ├── compartilhado/           usado por mais de um módulo
     │   ├── design/
@@ -48,6 +49,24 @@ controls-life/
             ├── composicao.ts    liga as funcionalidades ao armazenamento
             └── index.ts         o que o módulo expõe para o app
 ```
+
+## Usando
+
+- Clique no título do período para ir direto a um mês, ano ou dia. Período, aba e filtros
+  continuam os mesmos ao trocar de página, até fechar o programa.
+- Em Finanças, **Período** mostra de uma data a outra, útil para o ciclo da fatura. Clicar em um
+  mês do gráfico anual abre o mês; clicar em uma categoria filtra a lista.
+- No mês e no ano em andamento, a comparação com o anterior vai só até o mesmo dia.
+- O olho no topo oculta os valores em dinheiro na tela. Formulários, a revisão da importação e
+  arquivos exportados continuam com os valores.
+
+| Atalho | O que faz |
+|---|---|
+| `Ctrl+1` a `Ctrl+4` | Hoje, Finanças, Rotina e Ponto |
+| `←` `→` | Período anterior e próximo |
+| `H` | Volta para o período de hoje |
+| `N` | Novo lançamento, tarefa ou dia de ponto |
+| `/` | Vai para a busca |
 
 ## Dados
 

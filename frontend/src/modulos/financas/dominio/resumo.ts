@@ -13,7 +13,7 @@ type Movimento = Pick<Lancamento, 'tipo' | 'valor'>
 export const efeitoNoCaixa = ({ tipo, valor }: Movimento) => EFEITO[tipo].caixa * valor
 
 /** Quanto há hoje em caixa e investido. */
-export function saldosAtuais({ inicial, lancamentos }: Livro): Saldos {
+export function saldosAtuais({ inicial, lancamentos }: Pick<Livro, 'inicial' | 'lancamentos'>): Saldos {
   return lancamentos.reduce(
     (saldos, { tipo, valor }) => ({
       caixa: saldos.caixa + EFEITO[tipo].caixa * valor,

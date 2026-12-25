@@ -1,11 +1,8 @@
-import { useMediaQuery, type Theme } from '@mui/material'
 import { BarChart } from '@mui/x-charts/BarChart'
-import { dataDaChave } from '../../../../../compartilhado/funcionalidades/tempo'
-import { formatarReais } from '../../../dominio/dinheiro'
 import type { ResumoMes } from '../../../dominio/resumo'
+import { useReais } from '../../../funcionalidades/useReais'
 import { CORES } from '../../cores'
-
-const compacto = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 })
+import { useEixos } from './useEixos'
 
 const SERIES = [
   { campo: 'ganhos', label: 'Ganhos' },
@@ -13,8 +10,15 @@ const SERIES = [
   { campo: 'investido', label: 'Investido' },
 ] as const
 
-export function GraficoAnual({ meses }: { meses: ResumoMes[] }) {
-  const estreita = useMediaQuery((tema: Theme) => tema.breakpoints.down('sm'))
+interface Props {
+  meses: ResumoMes[]
+  /** Recebe o mês clicado, "AAAA-MM". */
+  aoAbrirMes: (mes: string) => void
+}
+
+export function GraficoAnual({ meses, aoAbrirMes }: Props) {
+  const reais = useReais()
+  const { estreita, eixoMeses, eixoValores } = useEixos(meses.map((m) => m.mes))
 
   return (
     <BarChart
@@ -23,27 +27,19 @@ export function GraficoAnual({ meses }: { meses: ResumoMes[] }) {
       borderRadius={estreita ? 2 : 4}
       grid={{ horizontal: true }}
       margin={{ top: 10, right: 8, bottom: 0, left: 0 }}
+      sx={{ cursor: 'pointer' }}
+      onAxisClick={(_, dados) => {
+        if (typeof dados?.axisValue === 'string') aoAbrirMes(dados.axisValue)
+      }}
       xAxis={[
-        {
-          scaleType: 'band',
-          data: meses.map((m) => m.mes),
-          valueFormatter: (mes: string) => {
-            const nome = dataDaChave(`${mes}-01`)
-              .toLocaleDateString('pt-BR', { month: 'short' })
-              .replace('.', '')
-            return estreita ? nome.charAt(0).toUpperCase() : nome
-          },
-          tickLabelInterval: () => true,
-          categoryGapRatio: estreita ? 0.2 : 0.4,
-          barGapRatio: 0.1,
-        },
+        { ...eixoMeses, scaleType: 'band', categoryGapRatio: estreita ? 0.2 : 0.4, barGapRatio: 0.1 },
       ]}
-      yAxis={[{ width: 52, valueFormatter: (centavos: number) => compacto.format(centavos / 100) }]}
+      yAxis={[eixoValores]}
       series={SERIES.map(({ campo, label }) => ({
         label,
         color: CORES[campo],
         data: meses.map((m) => m[campo]),
-        valueFormatter: (centavos: number | null) => formatarReais(centavos ?? 0),
+        valueFormatter: (centavos: number | null) => reais(centavos ?? 0),
       }))}
     />
   )

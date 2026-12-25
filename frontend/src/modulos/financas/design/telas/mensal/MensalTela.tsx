@@ -1,22 +1,29 @@
+import type { ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
 import { Cartao } from '../../../../../compartilhado/design/Cartao'
-import { formatarReais } from '../../../dominio/dinheiro'
+import type { ContaPrevista } from '../../../dominio/previsao'
 import { resumir } from '../../../dominio/resumo'
-import type { Lancamento, LancamentoFixo } from '../../../dominio/tipos'
+import type { Lancamento, Livro } from '../../../dominio/tipos'
+import { useReais } from '../../../funcionalidades/useReais'
 import { BarrasHorizontais } from '../../componentes/BarrasHorizontais'
-import { CartaoCategorias } from '../../componentes/CartaoCategorias'
+import { ProximasContas } from '../../componentes/ProximasContas'
 import { CORES } from '../../cores'
 import { LancamentosFixos } from './LancamentosFixos'
-import { ListaLancamentos } from './ListaLancamentos'
 
 interface Props {
-  mes: string
+  livro: Livro
+  hoje: string
+  titulo: string
   lancamentos: Lancamento[]
-  fixos: LancamentoFixo[]
-  aoEditar: (lancamento: Lancamento) => void
+  /** Fixos que ainda vão cair. Vazio fora do mês atual. */
+  previstas: ContaPrevista[]
+  categorias: ReactNode
+  lista: ReactNode
 }
 
-export function MensalTela({ mes, lancamentos, fixos, aoEditar }: Props) {
+/** Um mês ou um período livre: resumo à esquerda e lançamentos à direita. */
+export function MensalTela({ livro, hoje, titulo, lancamentos, previstas, categorias, lista }: Props) {
+  const reais = useReais()
   const resumo = resumir(lancamentos)
 
   return (
@@ -31,7 +38,7 @@ export function MensalTela({ mes, lancamentos, fixos, aoEditar }: Props) {
       <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2.5 }}>
         <Cartao>
           <Typography variant="h2" sx={{ mb: 2 }}>
-            Resumo do mês
+            {titulo}
           </Typography>
           <BarrasHorizontais
             barras={[
@@ -53,13 +60,21 @@ export function MensalTela({ mes, lancamentos, fixos, aoEditar }: Props) {
             <Typography color="textSecondary">
               {resumo.sobra < 0 ? 'Saiu do caixa' : 'Sobrou no caixa'}
             </Typography>
-            <Typography sx={{ fontWeight: 600 }}>{formatarReais(Math.abs(resumo.sobra))}</Typography>
+            <Typography sx={{ fontWeight: 600 }}>{reais(Math.abs(resumo.sobra))}</Typography>
           </Box>
         </Cartao>
-        <CartaoCategorias lancamentos={lancamentos} />
-        {fixos.length > 0 && <LancamentosFixos fixos={fixos} />}
+        {previstas.length > 0 && (
+          <Cartao>
+            <Typography variant="h2" sx={{ mb: 1 }}>
+              Ainda este mês
+            </Typography>
+            <ProximasContas livro={livro} previstas={previstas} />
+          </Cartao>
+        )}
+        {categorias}
+        {livro.fixos.length > 0 && <LancamentosFixos fixos={livro.fixos} hoje={hoje} />}
       </Box>
-      <ListaLancamentos key={mes} lancamentos={lancamentos} periodo={mes} aoEditar={aoEditar} />
+      {lista}
     </Box>
   )
 }

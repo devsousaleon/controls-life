@@ -37,6 +37,12 @@ export function textoDoProgresso(ocorrencias: Ocorrencia[]): string {
   return `${concluidas} de ${total} ${total === 1 ? 'concluída' : 'concluídas'}`
 }
 
+/** Quanto foi feito em uma semana ou mês, contando só até hoje. */
+export function textoDoPeriodo({ total, concluidas }: { total: number; concluidas: number }): string {
+  if (total === 0) return 'Nenhuma tarefa até hoje neste período'
+  return `${Math.round((concluidas / total) * 100)}% concluído até hoje (${concluidas} de ${total})`
+}
+
 export function textoDoLembrete({ tipo, tarefa, inicio }: LembreteTarefa) {
   return tipo === 'antes'
     ? { titulo: `${tarefa.nome} às ${formatarHorario(inicio)}`, texto: 'Começa em poucos minutos.' }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { diasDoCalendario, semanaDoDia } from '../../../compartilhado/funcionalidades/tempo'
-import { momentoDa, progresso, tarefasDoDia } from '../dominio/agenda'
+import { buscarTarefas, momentoDa, progresso, progressoDoPeriodo, tarefasDoDia } from '../dominio/agenda'
 import { adicionar, editar, excluir, marcar } from '../dominio/edicao'
 import { lembretesAtivos, resumoDaManha } from '../dominio/lembretes'
 import { MODELOS, tarefasQueFaltam } from '../dominio/modelos'
@@ -25,6 +25,22 @@ describe('calendário', () => {
     const dias = diasDoCalendario('2026-12')
     expect([dias.length, dias[0], dias.at(-1)]).toEqual([35, '2026-11-30', '2027-01-03'])
     expect(diasDoCalendario('2027-02').length).toBe(28)
+  })
+})
+
+describe('busca e progresso do período', () => {
+  it('encontra sem acento e leva ao dia mais próximo', () => {
+    let agenda = adicionar(serie, 'b', campos({ nome: 'Médico', data: '2026-12-01', diasSemana: [] }))
+    agenda = adicionar(agenda, 'c', campos({ nome: 'Remédio', data: '2026-12-20', diasSemana: [] }))
+    expect(buscarTarefas(agenda, 'medi', QUA).map((e) => e.data)).toEqual(['2026-12-20', '2026-12-01'])
+    expect(buscarTarefas(agenda, 'acad', '2026-12-17')[0]!.data).toBe(SEG2)
+    expect(buscarTarefas(agenda, ' ', QUA)).toEqual([])
+  })
+
+  it('conta só os dias até hoje', () => {
+    const feita = marcar(serie, 'a', SEG, 'concluida')
+    expect(progressoDoPeriodo(feita, semanaDoDia(SEG), SEG)).toEqual({ total: 1, concluidas: 1 })
+    expect(progressoDoPeriodo(feita, semanaDoDia(SEG), QUA)).toEqual({ total: 2, concluidas: 1 })
   })
 })
 

@@ -1,5 +1,6 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import { ToggleButton, ToggleButtonGroup } from '@mui/material'
+import { useEstadoDaTela } from '../../../compartilhado/funcionalidades/estadoDaTela'
 import { HojeTela } from './telas/hoje/HojeTela'
 
 // Carregada só ao abrir, porque traz a biblioteca de gráficos.
@@ -8,7 +9,7 @@ const HistoricoTela = lazy(() => import('./telas/historico/HistoricoTela'))
 type Aba = 'hoje' | 'historico'
 
 export function PontoTela() {
-  const [aba, setAba] = useState<Aba>('hoje')
+  const [aba, setAba] = useEstadoDaTela<Aba>('ponto:aba', 'hoje')
 
   const seletor = (
     <ToggleButtonGroup
