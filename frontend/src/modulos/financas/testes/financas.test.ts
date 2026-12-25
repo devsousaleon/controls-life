@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { lerDinheiro } from '../dominio/dinheiro'
+import { formatarDecimal, lerDinheiro } from '../dominio/dinheiro'
 import { adicionar, ajustarSaldos, dataNoMes, editar, encerrarFixo, excluir, lancarFixos } from '../dominio/livro'
 import { gastosPorCategoria, lancamentosDe, resumir, resumoPorMes, saldosAtuais } from '../dominio/resumo'
 import { DADOS_INICIAIS, type CamposLancamento, type Livro, type TipoLancamento } from '../dominio/tipos'
 import { gerarCsv } from '../funcionalidades/exportarCsv'
 import { validarDados } from '../validacao/validarDados'
 import { validarLancamento } from '../validacao/validarLancamento'
+import { validarSaldos } from '../validacao/validarSaldos'
 
 const HOJE = '2026-12-16'
 const campos = (extra: Partial<CamposLancamento> = {}): CamposLancamento => ({
@@ -113,6 +114,13 @@ describe('validação e exportação', () => {
     expect(erros({ nome: ' ' })).toEqual(['nome'])
     expect(erros({ categoria: 'Salário' })).toEqual(['categoria'])
     expect(erros({ data: '2026-12-17' })).toEqual(['data'])
+  })
+
+  it('aceita saldo negativo, inclusive o que o próprio formulário preenche', () => {
+    for (const texto of [formatarDecimal(-21000), '-R$ 210,00', 'R$ -210', '−210']) {
+      expect(validarSaldos({ caixa: texto, investido: '0' }), texto).toEqual({ ok: true, saldos: { caixa: -21000, investido: 0 } })
+    }
+    expect(validarSaldos({ caixa: '--5', investido: '-' }).ok).toBe(false)
   })
 
   it('lê os dados salvos e recusa os corrompidos', () => {

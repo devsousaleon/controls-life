@@ -1,3 +1,4 @@
+import { diaValido } from '../../../../compartilhado/funcionalidades/tempo'
 import { lerNumero } from './numeros'
 import { MESES, normalizar, type Leitura, type Movimento } from './tipos'
 
@@ -38,11 +39,16 @@ function vencimento(texto: string, hoje: string): { ano: number; mes: number } {
 export function lerFatura(linhas: string[], hoje: string): Movimento[] {
   const texto = linhas.join('\n')
   const venc = vencimento(texto, hoje)
-  const dataCurta = (dia: string, mes: string) => {
+  const dataCurta = (dia: string, mes: string): string | null => {
     const m = numeroDoMes(mes)
     // Compras de meses depois do vencimento são do ano anterior (fatura de janeiro com compras de dezembro).
     const ano = m > venc.mes ? venc.ano - 1 : venc.ano
-    return `${ano}-${doisDigitos(m)}-${doisDigitos(dia)}`
+    // Parcela de uma compra em 29 de fevereiro: vale o último ano em que esse dia existiu.
+    for (let recuo = 0; recuo < 4; recuo++) {
+      const data = `${ano - recuo}-${doisDigitos(m)}-${doisDigitos(dia)}`
+      if (diaValido(data)) return data
+    }
+    return null
   }
 
   // Parcelas antigas aparecem com a data da compra; ficam no início do período da fatura.
@@ -62,6 +68,7 @@ export function lerFatura(linhas: string[], hoje: string): Movimento[] {
     if (!descricao || /^(total|saldo|fatura anterior)/i.test(descricao)) continue
 
     let data = dataCurta(achado[1]!, achado[2]!)
+    if (!data) continue
     if (inicio && data < inicio) data = inicio
     // Na fatura, compra é positiva; crédito e pagamento vêm com menos.
     movimentos.push({ data, descricao, valor: -separado.valor, origem: 'cartao' })
@@ -130,7 +137,8 @@ export function lerExtrato(linhas: string[]): Movimento[] {
     const cabecalho = cabecalhoDoDia.exec(linha)
     if (cabecalho) {
       fechar()
-      dia = `${cabecalho[3]}-${doisDigitos(numeroDoMes(cabecalho[2]!))}-${doisDigitos(cabecalho[1]!)}`
+      const data = `${cabecalho[3]}-${doisDigitos(numeroDoMes(cabecalho[2]!))}-${doisDigitos(cabecalho[1]!)}`
+      dia = diaValido(data) ? data : null
       sentido = null
       linha = cabecalho[4]!.trim()
       if (!linha) continue

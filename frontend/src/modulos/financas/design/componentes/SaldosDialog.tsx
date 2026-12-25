@@ -14,7 +14,7 @@ import { ajustarSaldos } from '../../funcionalidades/acoes'
 import { validarSaldos, type ErrosSaldos } from '../../validacao/validarSaldos'
 
 const CAMPOS = [
-  { id: 'caixa', nome: 'Em caixa', ajuda: 'O que está disponível para Pix agora.' },
+  { id: 'caixa', nome: 'Em caixa', ajuda: 'O que está disponível para Pix agora. Se estiver negativo, use o sinal de menos.' },
   { id: 'investido', nome: 'Total investido', ajuda: 'Caixinhas e outros investimentos, já com rendimento.' },
 ] as const
 
@@ -26,8 +26,8 @@ interface Props {
 /** Informa quanto há de verdade no banco, no começo ou para corrigir diferenças. */
 export function SaldosDialog({ atuais, aoFechar }: Props) {
   const [form, setForm] = useState({
-    caixa: formatarDecimal(Math.max(0, atuais.caixa)),
-    investido: formatarDecimal(Math.max(0, atuais.investido)),
+    caixa: formatarDecimal(atuais.caixa),
+    investido: formatarDecimal(atuais.investido),
   })
   const [erros, setErros] = useState<ErrosSaldos>({})
 

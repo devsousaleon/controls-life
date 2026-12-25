@@ -7,9 +7,17 @@ export type ResultadoSaldos = { ok: true; saldos: Saldos } | { ok: false; erros:
 
 const MENSAGEM = 'Informe um valor, como 1.250,00.'
 
+/** Como `lerDinheiro`, mas aceita saldo negativo: "-210,00" ou "-R$ 210,00". */
+function lerSaldo(texto: string): number | null {
+  const limpo = texto.replace(/R\$|\s/g, '')
+  const negativo = /^[-−]/.test(limpo)
+  const valor = lerDinheiro(negativo ? limpo.slice(1) : limpo)
+  return negativo && valor ? -valor : valor
+}
+
 export function validarSaldos(form: Record<keyof Saldos, string>): ResultadoSaldos {
-  const caixa = lerDinheiro(form.caixa)
-  const investido = lerDinheiro(form.investido)
+  const caixa = lerSaldo(form.caixa)
+  const investido = lerSaldo(form.investido)
   if (caixa !== null && investido !== null) return { ok: true, saldos: { caixa, investido } }
   return {
     ok: false,

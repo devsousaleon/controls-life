@@ -58,7 +58,7 @@ nenhum arquivo sai do computador. Antes de gravar, a pessoa revisa tipo e catego
 - Os leitores ficam em `modulos/financas/dominio/importacao/` (um por formato) e viram
   `Movimento`s; `classificar.ts` sugere tipo e categoria e monta os itens da revisão.
 - Cada item ganha um id estável, então importar o mesmo arquivo de novo não duplica. Itens com
-  a mesma data e valor de um lançamento existente vêm desmarcados.
+  a mesma data, valor e sentido (entrada ou saída) de um lançamento existente vêm desmarcados.
 - Vários arquivos podem ser importados juntos. São lidos um por vez, e cada um é comparado com
   os anteriores do lote: a mesma transação em dois arquivos vem desmarcada no segundo.
 - Pagamento de fatura vem desmarcado nos dois lados: os gastos do cartão entram pela fatura.

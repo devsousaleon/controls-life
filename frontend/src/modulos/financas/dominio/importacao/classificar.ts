@@ -1,4 +1,5 @@
 import type { CamposLancamento, Lancamento, TipoLancamento } from '../tipos'
+import { efeitoNoCaixa } from '../resumo'
 import { normalizar, type ItemImportacao, type Movimento } from './tipos'
 
 const TAMANHO_NOME = 80
@@ -93,11 +94,16 @@ function hash(texto: string): string {
   return h.toString(36)
 }
 
+type Comparavel = Pick<CamposLancamento, 'tipo' | 'valor' | 'data'>
+
+/** Data e valor com sinal: um gasto não se confunde com um ganho de mesmo valor. */
+const chaveDe = (campos: Comparavel) => `${campos.data}|${efeitoNoCaixa(campos)}`
+
 /** Conta quantas vezes cada par data + valor aparece. */
-function contarParecidos(lista: { data: string; valor: number }[]): Map<string, number> {
+function contarParecidos(lista: Comparavel[]): Map<string, number> {
   const contagem = new Map<string, number>()
-  for (const { data, valor } of lista) {
-    const chave = `${data}|${valor}`
+  for (const campos of lista) {
+    const chave = chaveDe(campos)
     contagem.set(chave, (contagem.get(chave) ?? 0) + 1)
   }
   return contagem
@@ -113,7 +119,7 @@ function consumir(contagem: Map<string, number>, chave: string): boolean {
 /**
  * Transforma os movimentos lidos em itens para revisão. Desmarca o que já foi importado,
  * o que já veio em outro arquivo da mesma importação (`doLote`), o que parece já ter sido
- * lançado (mesma data e valor) e datas futuras.
+ * lançado (mesma data, valor e sentido) e datas futuras.
  */
 export function montarItens(
   movimentos: Movimento[],
@@ -123,18 +129,26 @@ export function montarItens(
 ): ItemImportacao[] {
   const idsSalvos = new Set(existentes.map((l) => l.id))
   const idsDoLote = new Set(doLote.map((i) => i.id))
-  const parecidosSalvos = contarParecidos(existentes)
-  const parecidosDoLote = contarParecidos(doLote.filter((i) => i.incluir).map((i) => i.campos))
   const repeticoes = new Map<string, number>()
-
-  return movimentos.map((movimento) => {
+  const ids = movimentos.map((movimento) => {
     const base = movimento.idExterno
       ? `${movimento.origem}|${movimento.idExterno}`
       : `${movimento.origem}|${movimento.data}|${movimento.valor}|${normalizar(movimento.descricao)}`
     // Duas compras iguais no mesmo dia são diferentes: a ordem no arquivo as separa.
     const vez = repeticoes.get(base) ?? 0
     repeticoes.set(base, vez + 1)
-    const id = `imp-${hash(`${base}|${vez}`)}`
+    return `imp-${hash(`${base}|${vez}`)}`
+  })
+
+  // O que já corresponde a um movimento deste arquivo pelo id não conta como parecido com outro.
+  const idsDoArquivo = new Set(ids)
+  const parecidosSalvos = contarParecidos(existentes.filter((l) => !idsDoArquivo.has(l.id)))
+  const parecidosDoLote = contarParecidos(
+    doLote.filter((i) => i.incluir && !idsDoArquivo.has(i.id)).map((i) => i.campos),
+  )
+
+  return movimentos.map((movimento, posicao) => {
+    const id = ids[posicao]!
 
     const sugestao = classificar(movimento)
     const nome = nomeCurto(movimento.descricao)
@@ -148,7 +162,7 @@ export function montarItens(
       observacao: nome === movimento.descricao ? '' : movimento.descricao.slice(0, TAMANHO_OBSERVACAO),
     }
 
-    const chave = `${movimento.data}|${valor}`
+    const chave = chaveDe(campos)
     let bloqueio: string | null = null
     if (idsSalvos.has(id)) bloqueio = 'Já importado antes.'
     else if (idsDoLote.has(id)) bloqueio = 'Também está em outro arquivo desta importação.'

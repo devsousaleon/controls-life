@@ -6,6 +6,7 @@ import { lerOfx } from '../dominio/importacao/ofx'
 import { lerPdfNubank } from '../dominio/importacao/pdfNubank'
 import { importar } from '../dominio/livro'
 import { DADOS_INICIAIS } from '../dominio/tipos'
+import { validarDados } from '../validacao/validarDados'
 
 const HOJE = '2026-12-19'
 
@@ -181,6 +182,23 @@ describe('PDF do Nubank', () => {
     ])
   })
 
+  it('parcela de compra em 29 de fevereiro não gera data inválida', () => {
+    const fatura = (periodo: string[]) => lerPdfNubank([
+      'Esta é a sua fatura de março', 'Data de vencimento: 13 MAR 2025', ...periodo,
+      '29 FEV Loja X - Parcela 13/18 R$ 45,90', '31 FEV Loja Y R$ 1,00',
+    ], '2025-03-20')!.movimentos
+    expect(fatura(['TRANSAÇÕES DE 06 FEV A 06 MAR']).map((m) => m.data)).toEqual(['2025-02-06'])
+    expect(fatura([]).map((m) => m.data)).toEqual(['2024-02-29'])
+
+    const livro = importar(DADOS_INICIAIS, montarItens(fatura([]), [], '2025-03-20'))
+    expect(validarDados(JSON.parse(JSON.stringify(livro)))).toEqual(livro)
+  })
+
+  it('extrato com dia que não existe é ignorado', () => {
+    const linhas = ['31 FEV 2025 Total de saídas - 5,00', 'Compra no débito 5,00', '01 MAR 2025 Total de saídas - 7,00', 'Compra no débito 7,00']
+    expect(lerPdfNubank(linhas, HOJE)!.movimentos.map((m) => [m.data, m.valor])).toEqual([['2025-03-01', -700]])
+  })
+
   it('devolve null quando não há lançamentos', () => {
     expect(lerPdfNubank(['Contrato de prestação de serviços'], HOJE)).toBeNull()
   })
@@ -236,6 +254,24 @@ describe('classificação e importação', () => {
     const itens = montarItens([mov('Compra no débito - MERCADO', -8050), mov('Outra', -8050), mov('Depois', -100, 'conta', '2026-12-25')], [manual], HOJE)
     expect(itens.map((i) => i.incluir)).toEqual([false, true, false])
     expect(itens[2]!.aviso).toBe('Data no futuro.')
+  })
+})
+
+describe('transações parecidas', () => {
+  const mov = (descricao: string, valor: number) =>
+    ({ descricao, valor, origem: 'conta' as const, data: '2026-12-02' })
+  const salvos = importar(DADOS_INICIAIS, montarItens([mov('Café', -500)], [], HOJE)).lancamentos
+
+  it('compra nova com data e valor de outra já importada continua marcada', () => {
+    const arquivo = [mov('Café', -500), mov('Padaria', -500)]
+    expect(montarItens(arquivo, salvos, HOJE).map((i) => i.incluir)).toEqual([false, true])
+    const lote = montarItens([mov('Café', -500)], [], HOJE)
+    expect(montarItens(arquivo, [], HOJE, lote).map((i) => i.incluir)).toEqual([false, true])
+  })
+
+  it('entrada e saída de mesmo valor não se confundem', () => {
+    expect(montarItens([mov('Pix recebido', 500)], salvos, HOJE)[0]!.incluir).toBe(true)
+    expect(montarItens([mov('Padaria', -500)], salvos, HOJE)[0]!.incluir).toBe(false)
   })
 })
 
