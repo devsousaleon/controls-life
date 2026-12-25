@@ -1,24 +1,27 @@
 import { mostrarRetorno } from '../../../compartilhado/funcionalidades/retorno'
+import { tentarSalvar } from '../../../compartilhado/funcionalidades/tentarSalvar'
 import { financasStore } from '../composicao'
 import type { CamposLancamento, Saldos } from '../dominio/tipos'
 
-/** Executa uma mudança e oferece desfazer. */
-function comDesfazer(mensagem: string, mudar: () => void) {
+/** Executa uma mudança e oferece desfazer. Devolve false se não foi possível salvar. */
+function comDesfazer(mensagem: string, mudar: () => void): boolean {
   const anterior = financasStore.obter()
-  mudar()
+  if (!tentarSalvar(mudar)) return false
   mostrarRetorno(mensagem, () => financasStore.restaurar(anterior))
+  return true
 }
 
-export function criarLancamento(campos: CamposLancamento, mensal: boolean, hoje: string) {
+export function criarLancamento(campos: CamposLancamento, mensal: boolean, hoje: string): boolean {
   const quantos = () => financasStore.obter().lancamentos.length
   const antes = quantos()
   const anterior = financasStore.obter()
-  financasStore.adicionar(campos, mensal, hoje)
+  if (!tentarSalvar(() => financasStore.adicionar(campos, mensal, hoje))) return false
   const criados = quantos() - antes
   mostrarRetorno(
     criados > 1 ? `${criados} lançamentos criados, um por mês até hoje.` : 'Lançamento criado.',
     () => financasStore.restaurar(anterior),
   )
+  return true
 }
 
 export const editarLancamento = (

@@ -1,6 +1,7 @@
 import { FormControlLabel, FormGroup, Switch, Typography } from '@mui/material'
 import { Cartao } from '../../../../../compartilhado/design/Cartao'
 import { PermissaoNotificacoes } from '../../../../../compartilhado/design/PermissaoNotificacoes'
+import { tentarSalvar } from '../../../../../compartilhado/funcionalidades/tentarSalvar'
 import { pontoStore } from '../../../composicao'
 import { ANTECEDENCIA } from '../../../dominio/aviso'
 import { usePonto } from '../../../funcionalidades/usePonto'
@@ -19,7 +20,7 @@ export function PreferenciasAviso() {
           control={
             <Switch
               checked={preferencias.naHora}
-              onChange={(_, naHora) => pontoStore.alterarPreferencias({ naHora })}
+              onChange={(_, naHora) => tentarSalvar(() => pontoStore.alterarPreferencias({ naHora }))}
             />
           }
         />
@@ -28,7 +29,7 @@ export function PreferenciasAviso() {
           control={
             <Switch
               checked={preferencias.antes}
-              onChange={(_, antes) => pontoStore.alterarPreferencias({ antes })}
+              onChange={(_, antes) => tentarSalvar(() => pontoStore.alterarPreferencias({ antes }))}
             />
           }
         />

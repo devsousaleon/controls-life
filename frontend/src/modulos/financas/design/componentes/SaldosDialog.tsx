@@ -38,8 +38,7 @@ export function SaldosDialog({ atuais, aoFechar }: Props) {
       setErros(resultado.erros)
       return
     }
-    ajustarSaldos(resultado.saldos)
-    aoFechar()
+    if (ajustarSaldos(resultado.saldos)) aoFechar()
   }
 
   return (

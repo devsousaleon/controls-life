@@ -1,6 +1,15 @@
+/** O armazenamento recusou a gravação, em geral por falta de espaço. Nada foi alterado. */
+export class ErroAoSalvar extends Error {
+  constructor(causa: unknown) {
+    super('Não foi possível salvar os dados.', { cause: causa })
+    this.name = 'ErroAoSalvar'
+  }
+}
+
 /** Contrato de armazenamento. Hoje é o navegador; amanhã pode ser uma API. */
 export interface Repositorio<T> {
   carregar(): T
+  /** Lança `ErroAoSalvar` se não conseguir gravar. */
   salvar(dados: T): void
   /** Avisa quando os dados mudam fora desta aba. Devolve a função que cancela. */
   observar(aoMudar: () => void): () => void

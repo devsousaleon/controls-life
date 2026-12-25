@@ -1,11 +1,13 @@
 import { useEffect } from 'react'
 import { CssBaseline, ThemeProvider } from '@mui/material'
 import { BotaoBackup } from './backup/design/BotaoBackup'
+import { BotaoConfiguracoes } from './configuracoes/design/BotaoConfiguracoes'
 import { BotaoTema } from './design/BotaoTema'
 import { RetornoSnackbar } from '../compartilhado/design/RetornoSnackbar'
 import { SwitchModulos } from './design/SwitchModulos'
 import { temas } from './design/temas'
 import { modulos } from './navegacao/modulos'
+import { AvisoCopias } from './recuperacao/design/AvisoCopias'
 import { useModuloAtivo } from './navegacao/useModuloAtivo'
 
 export function App() {
@@ -23,10 +25,12 @@ export function App() {
         <SwitchModulos ativo={id} />
         <div className="ferramentas">
           <BotaoBackup />
+          <BotaoConfiguracoes />
           <BotaoTema />
         </div>
       </div>
       <main className="pagina">
+        <AvisoCopias />
         <Tela />
       </main>
       <div className="avisos">

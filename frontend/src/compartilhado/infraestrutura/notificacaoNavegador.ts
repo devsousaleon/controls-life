@@ -1,3 +1,5 @@
+import { programa } from './programa'
+
 export type PermissaoNotificacao = NotificationPermission | 'indisponivel'
 
 export function permissaoNotificacao(): PermissaoNotificacao {
@@ -23,6 +25,7 @@ export function notificar({ titulo, texto, id, destino }: Conteudo) {
     const aviso = new Notification(titulo, { body: texto, tag: id, icon: '/favicon.svg' })
     aviso.onclick = () => {
       window.focus()
+      programa()?.focar()
       window.location.hash = destino
       aviso.close()
     }

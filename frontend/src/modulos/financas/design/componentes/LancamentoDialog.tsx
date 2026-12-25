@@ -68,9 +68,10 @@ export function LancamentoDialog({ hoje, lancamento, aoFechar }: Props) {
       setErros(resultado.erros)
       return
     }
-    if (lancamento) editarLancamento(lancamento.id, resultado.campos, mensal, hoje)
-    else criarLancamento(resultado.campos, mensal, hoje)
-    aoFechar()
+    const salvou = lancamento
+      ? editarLancamento(lancamento.id, resultado.campos, mensal, hoje)
+      : criarLancamento(resultado.campos, mensal, hoje)
+    if (salvou) aoFechar()
   }
 
   const campo = (id: 'valor' | 'nome' | 'categoria' | 'data' | 'observacao') => ({
@@ -148,8 +149,7 @@ export function LancamentoDialog({ hoje, lancamento, aoFechar }: Props) {
               color="error"
               sx={{ mr: 'auto' }}
               onClick={() => {
-                excluirLancamento(lancamento.id)
-                aoFechar()
+                if (excluirLancamento(lancamento.id)) aoFechar()
               }}
             >
               Excluir

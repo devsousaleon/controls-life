@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Alert, Button, Typography } from '@mui/material'
+import { programa } from '../infraestrutura/programa'
 import { pedirPermissao, permissaoNotificacao } from '../infraestrutura/notificacaoNavegador'
 
 /** Pede a permissão de notificações e explica quando elas não estão disponíveis. */
@@ -36,7 +37,9 @@ export function PermissaoNotificacoes() {
         </Alert>
       )}
       <Typography variant="body2" color="textSecondary" sx={{ mt: 2 }}>
-        Os avisos funcionam com o Controls Life aberto em uma aba do navegador.
+        {programa()
+          ? 'Os avisos funcionam com o Controls Life aberto, mesmo minimizado.'
+          : 'Os avisos funcionam com o Controls Life aberto em uma aba do navegador.'}
       </Typography>
     </>
   )

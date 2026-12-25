@@ -1,4 +1,5 @@
 import { mostrarRetorno } from '../../../compartilhado/funcionalidades/retorno'
+import { tentarSalvar } from '../../../compartilhado/funcionalidades/tentarSalvar'
 import { financasStore, leitorDeArquivos } from '../composicao'
 import { montarItens } from '../dominio/importacao/classificar'
 import { lerCsv } from '../dominio/importacao/csv'
@@ -51,13 +52,14 @@ export async function lerArquivoDoBanco(
   return { ok: true, origem: leitura.origem, itens }
 }
 
-/** Grava os itens escolhidos e oferece desfazer. */
-export function importarItens(itens: ItemImportacao[]) {
+/** Grava os itens escolhidos e oferece desfazer. Devolve false se não foi possível salvar. */
+export function importarItens(itens: ItemImportacao[]): boolean {
   const anterior = financasStore.obter()
-  financasStore.importar(itens)
+  if (!tentarSalvar(() => financasStore.importar(itens))) return false
   const criados = financasStore.obter().lancamentos.length - anterior.lancamentos.length
   mostrarRetorno(
     criados === 1 ? '1 lançamento importado.' : `${criados} lançamentos importados.`,
     () => financasStore.restaurar(anterior),
   )
+  return true
 }

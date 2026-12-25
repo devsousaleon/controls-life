@@ -62,8 +62,7 @@ export function RegistroDialog({ dataInicial, escolherData = false, aoFechar }: 
       setErros(resultado.erros)
       return
     }
-    salvarDia(data, resultado.dia)
-    aoFechar()
+    if (salvarDia(data, resultado.dia)) aoFechar()
   }
 
   return (
@@ -104,8 +103,7 @@ export function RegistroDialog({ dataInicial, escolherData = false, aoFechar }: 
               color="error"
               sx={{ mr: 'auto' }}
               onClick={() => {
-                salvarDia(data, null)
-                aoFechar()
+                if (salvarDia(data, null)) aoFechar()
               }}
             >
               Excluir

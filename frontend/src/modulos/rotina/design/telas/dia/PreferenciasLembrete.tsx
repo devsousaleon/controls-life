@@ -2,6 +2,7 @@ import { FormControlLabel, FormGroup, Switch, Typography } from '@mui/material'
 import { Cartao } from '../../../../../compartilhado/design/Cartao'
 import { PermissaoNotificacoes } from '../../../../../compartilhado/design/PermissaoNotificacoes'
 import { formatarHorario } from '../../../../../compartilhado/funcionalidades/tempo'
+import { tentarSalvar } from '../../../../../compartilhado/funcionalidades/tentarSalvar'
 import { rotinaStore } from '../../../composicao'
 import { ANTECEDENCIA, HORA_RESUMO } from '../../../dominio/lembretes'
 import { useRotina } from '../../../funcionalidades/useRotina'
@@ -28,7 +29,9 @@ export function PreferenciasLembrete() {
             control={
               <Switch
                 checked={preferencias[id]}
-                onChange={(_, ligado) => rotinaStore.alterarPreferencias({ [id]: ligado })}
+                onChange={(_, ligado) =>
+                  tentarSalvar(() => rotinaStore.alterarPreferencias({ [id]: ligado }))
+                }
               />
             }
           />

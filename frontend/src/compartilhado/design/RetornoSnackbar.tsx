@@ -1,5 +1,6 @@
 import { Button, Snackbar } from '@mui/material'
 import { fecharRetorno, useRetorno } from '../funcionalidades/retorno'
+import { tentarSalvar } from '../funcionalidades/tentarSalvar'
 
 /** Mostra o resultado da última ação, com a opção de desfazer. */
 export function RetornoSnackbar() {
@@ -21,8 +22,7 @@ export function RetornoSnackbar() {
             color="inherit"
             size="small"
             onClick={() => {
-              retorno.desfazer?.()
-              fecharRetorno()
+              if (tentarSalvar(() => retorno.desfazer?.())) fecharRetorno()
             }}
           >
             Desfazer

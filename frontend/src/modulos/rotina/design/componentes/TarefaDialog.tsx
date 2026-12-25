@@ -70,9 +70,10 @@ export function TarefaDialog({ data, ocorrencia, aoFechar }: Props) {
       setErros(resultado.erros)
       return
     }
-    if (tarefa) editarTarefa({ id: tarefa.id, data, escopo }, resultado.campos)
-    else criarTarefa(resultado.campos)
-    aoFechar()
+    const salvou = tarefa
+      ? editarTarefa({ id: tarefa.id, data, escopo }, resultado.campos)
+      : criarTarefa(resultado.campos)
+    if (salvou) aoFechar()
   }
 
   return (
@@ -171,8 +172,7 @@ export function TarefaDialog({ data, ocorrencia, aoFechar }: Props) {
               color="error"
               sx={{ mr: 'auto' }}
               onClick={() => {
-                excluirTarefa({ id: tarefa.id, data, escopo })
-                aoFechar()
+                if (excluirTarefa({ id: tarefa.id, data, escopo })) aoFechar()
               }}
             >
               Excluir

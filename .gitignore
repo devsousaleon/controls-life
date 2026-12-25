@@ -28,6 +28,9 @@ desktop.ini
 # Backups e cópias baixados do app (nunca commitar)
 controls-life-*.json
 
+# Pasta dos dados, caso seja criada dentro do projeto
+ControlsLife/
+
 # Local
 /docs/
 /.claude/

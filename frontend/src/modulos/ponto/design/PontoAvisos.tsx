@@ -1,5 +1,6 @@
 import { Button } from '@mui/material'
 import { CartaoAviso } from '../../../compartilhado/design/CartaoAviso'
+import { tentarSalvar } from '../../../compartilhado/funcionalidades/tentarSalvar'
 import { pontoStore } from '../composicao'
 import { baterPonto } from '../funcionalidades/acoes'
 import { ACOES, textoDoAviso } from '../funcionalidades/textos'
@@ -20,7 +21,11 @@ export function PontoAvisos() {
           <Button variant="contained" onClick={() => baterPonto(agora)}>
             {ACOES[aviso.etapa]}
           </Button>
-          <Button onClick={() => pontoStore.adiarAviso(aviso.chave, agora.minutos + ADIAR_MINUTOS)}>
+          <Button
+            onClick={() =>
+              tentarSalvar(() => pontoStore.adiarAviso(aviso.chave, agora.minutos + ADIAR_MINUTOS))
+            }
+          >
             Lembrar em {ADIAR_MINUTOS} min
           </Button>
         </>

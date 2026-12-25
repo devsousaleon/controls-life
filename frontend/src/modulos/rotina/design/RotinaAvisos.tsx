@@ -1,5 +1,6 @@
 import { Button } from '@mui/material'
 import { CartaoAviso } from '../../../compartilhado/design/CartaoAviso'
+import { tentarSalvar } from '../../../compartilhado/funcionalidades/tentarSalvar'
 import { rotinaStore } from '../composicao'
 import { responderLembrete } from '../funcionalidades/acoes'
 import { textoDoLembrete } from '../funcionalidades/textos'
@@ -26,7 +27,9 @@ export function RotinaAvisos() {
           </Button>
           <Button
             onClick={() =>
-              rotinaStore.adiarLembrete(chave, agora.minutos + ADIAR_MINUTOS, agora.dia)
+              tentarSalvar(() =>
+                rotinaStore.adiarLembrete(chave, agora.minutos + ADIAR_MINUTOS, agora.dia),
+              )
             }
           >
             Adiar {ADIAR_MINUTOS} min

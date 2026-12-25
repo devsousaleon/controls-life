@@ -118,7 +118,7 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
   function importar(evento: FormEvent) {
     evento.preventDefault()
     if (!escolhidos.length) return
-    importarItens(escolhidos)
+    if (!importarItens(escolhidos)) return
     const maisRecente = escolhidos.reduce((m, i) => (i.campos.data > m ? i.campos.data : m), '')
     aoImportar(maisRecente.slice(0, 7))
     aoFechar()

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { tentarSalvar } from '../../../compartilhado/funcionalidades/tentarSalvar'
 import { useAgora } from '../../../compartilhado/funcionalidades/useAgora'
 import { notificar } from '../../../compartilhado/infraestrutura/notificacaoNavegador'
 import { pontoStore } from '../composicao'
@@ -20,7 +21,7 @@ export function useAvisoPonto() {
 
   useEffect(() => {
     if (!aviso || pontoStore.obter().avisosEnviados.includes(aviso.id)) return
-    pontoStore.marcarAvisoEnviado(aviso.id)
+    tentarSalvar(() => pontoStore.marcarAvisoEnviado(aviso.id))
     notificar({ ...textoDoAviso(aviso), id: aviso.id, destino: '#/ponto' })
     // O id muda sempre que há um novo aviso a disparar.
   }, [aviso?.id])

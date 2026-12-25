@@ -1,28 +1,34 @@
 # Controls Life
 
-Aplicação web pessoal com três módulos: finanças, rotina e controle de ponto.
+Programa pessoal para Windows com três módulos: finanças, rotina e controle de ponto. A interface
+é web e roda em uma janela própria, com Electron.
 
 ## Rodando
 
 ```
-cd frontend
 npm install
-npm run dev
+npm --prefix frontend install
+npm run desktop
 ```
 
-- `npm test` roda os testes das regras
-- `npm run build` verifica os tipos e gera a versão de produção em `frontend/dist/`
+- `npm test` roda os testes do programa e das regras
+- `npm run build:windows` gera o instalador `dist/ControlsLife-Setup.exe`
+- `npm --prefix frontend run dev` abre só a interface no navegador, para desenvolvimento. Nesse modo
+  os dados ficam no `localStorage`, separados dos dados do programa
 
 ## Estrutura
 
 ```
 controls-life/
-├── docs/ideias/                 imagens das telas planejadas
+├── desktop/                     janela, arquivos dos dados e escolha da pasta (Electron)
 └── frontend/src/
     ├── app/                     início da aplicação
     │   ├── backup/              salva e restaura todos os módulos em JSON
+    │   ├── configuracoes/       escolha da pasta dos dados
+    │   ├── limpeza/             apaga os dados de todos os módulos
     │   ├── design/              temas claro e escuro e switch de módulos
-    │   └── navegacao/           lista de módulos e módulo ativo
+    │   ├── navegacao/           lista de módulos e módulo ativo
+    │   └── recuperacao/         aviso e cópia de dados que não puderam ser lidos
     ├── compartilhado/           usado por mais de um módulo
     │   ├── design/
     │   ├── funcionalidades/
@@ -34,7 +40,7 @@ controls-life/
             ├── dominio/         regras puras: jornada, avisos e resumo
             ├── validacao/       formulário e dados salvos
             ├── funcionalidades/ ações do sistema e hooks
-            ├── infraestrutura/  armazenamento no navegador
+            ├── infraestrutura/  save do módulo
             ├── design/          somente interface
             │   ├── componentes/
             │   └── telas/       uma pasta por aba: hoje/ e historico/
@@ -45,9 +51,18 @@ controls-life/
 
 ## Dados
 
-Cada módulo grava em JSON no `localStorage` do navegador a cada mudança, em uma chave
-própria (`controls-life:financas`, `:rotina` e `:ponto`). O backup junta os três em um
-arquivo. Todo dado lido passa pela `validacao` do módulo antes de ser usado.
+Cada módulo grava o seu arquivo JSON a cada mudança: `financas.json`, `rotina.json` e `ponto.json`,
+na pasta `data` do local dos dados. O arquivo aparece no primeiro registro do módulo.
+
+- O local padrão é `%APPDATA%\ControlsLife`. Em **Configurações**, a pessoa escolhe outra pasta: o
+  programa reinicia e leva a pasta inteira para `<escolhida>\ControlsLife`. Em branco, volta ao padrão.
+- A escolha fica em `%APPDATA%\ControlsLife-local.json`.
+- Se o destino já tiver uma pasta `ControlsLife` com arquivos, a mudança é recusada. Se a cópia
+  falhar, os dados continuam onde estavam. Se a pasta não estiver disponível ao abrir, o programa avisa.
+- Desinstalar não apaga os dados.
+
+O backup junta os três em um arquivo. Todo dado lido passa pela `validacao` do módulo antes de ser usado. O que não passa é
+guardado em `<módulo>.corrompido.json`, e o programa avisa e oferece baixar a cópia.
 
 ## Importar do banco
 

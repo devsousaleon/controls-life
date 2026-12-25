@@ -1,0 +1,50 @@
+{
+  "name": "controls-life-desktop",
+  "productName": "Controls Life",
+  "version": "0.1.0",
+  "description": "Finanças, rotina e controle de ponto",
+  "private": true,
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "build:ui": "npm --prefix frontend run build",
+    "desktop": "npm run build:ui && electron .",
+    "build:windows": "npm run build:ui && electron-builder --win nsis --x64",
+    "test": "node --test \"desktop/testes/*.test.cjs\" && npm --prefix frontend test"
+  },
+  "devDependencies": {
+    "electron": "45.2.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "local.controlslife.desktop",
+    "directories": {
+      "output": "dist"
+    },
+    "electronLanguages": [
+      "pt-BR",
+      "en-US"
+    ],
+    "files": [
+      "desktop/*.cjs",
+      "desktop/icone.png",
+      "frontend/dist/**/*",
+      "!node_modules"
+    ],
+    "win": {
+      "icon": "desktop/icone.png"
+    },
+    "nsis": {
+      "artifactName": "ControlsLife-Setup.exe",
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Controls Life",
+      "uninstallDisplayName": "Controls Life",
+      "installerLanguages": [
+        "pt_BR"
+      ],
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false,
+      "packElevateHelper": false
+    }
+  }
+}

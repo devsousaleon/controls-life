@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { tentarSalvar } from '../../../compartilhado/funcionalidades/tentarSalvar'
 import { useAgora } from '../../../compartilhado/funcionalidades/useAgora'
 import { notificar } from '../../../compartilhado/infraestrutura/notificacaoNavegador'
 import { rotinaStore } from '../composicao'
@@ -27,7 +28,7 @@ export function useLembretes() {
     const enviados = rotinaStore.obter().lembretesEnviados
     const novos = pendentes.filter((p) => !enviados.includes(p.id))
     if (novos.length === 0) return
-    rotinaStore.marcarEnviados(novos.map((n) => n.id), agora.dia)
+    tentarSalvar(() => rotinaStore.marcarEnviados(novos.map((n) => n.id), agora.dia))
     novos.forEach((novo) => notificar({ ...novo, destino: '#/rotina' }))
     // Os ids mudam sempre que há um novo lembrete a disparar.
   }, [pendentes.map((p) => p.id).join('|')])

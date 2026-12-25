@@ -95,8 +95,8 @@ export function BackupDialog({
             </Box>
             <Box sx={{ pt: 2.5, borderTop: 1, borderColor: 'divider' }}>
               <Typography sx={{ mb: 1.5 }}>
-                Para recuperar os dados ou levá-los a outro navegador, escolha um arquivo salvo
-                aqui. Você confere antes de trocar.
+                Para recuperar os dados ou levá-los a outro computador, escolha um arquivo
+                salvo aqui. Você confere antes de trocar.
               </Typography>
               <Button component="label" variant="outlined">
                 Escolher arquivo

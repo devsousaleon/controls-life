@@ -1,15 +1,17 @@
 import { fecharRetorno, mostrarRetorno } from '../../../compartilhado/funcionalidades/retorno'
+import { tentarSalvar } from '../../../compartilhado/funcionalidades/tentarSalvar'
 import { rotinaStore } from '../composicao'
 import type { Ocorrencia } from '../dominio/agenda'
 import { tarefasQueFaltam, type ModeloRotina } from '../dominio/modelos'
 import type { CamposTarefa, Situacao } from '../dominio/tipos'
 import type { AlvoTarefa } from './criarRotinaStore'
 
-/** Executa uma mudança e oferece desfazer. */
-function comDesfazer(mensagem: string, mudar: () => void) {
+/** Executa uma mudança e oferece desfazer. Devolve false se não foi possível salvar. */
+function comDesfazer(mensagem: string, mudar: () => void): boolean {
   const anterior = rotinaStore.obter()
-  mudar()
+  if (!tentarSalvar(mudar)) return false
   mostrarRetorno(mensagem, () => rotinaStore.restaurar(anterior))
+  return true
 }
 
 export const criarTarefa = (campos: CamposTarefa) =>
@@ -24,7 +26,9 @@ export const excluirTarefa = (alvo: AlvoTarefa) =>
 export function alternarConclusao({ tarefa, data, situacao }: Ocorrencia) {
   // Um "Desfazer" ainda aberto apagaria também esta marcação.
   fecharRetorno()
-  rotinaStore.marcar(tarefa.id, data, situacao === 'concluida' ? null : 'concluida')
+  tentarSalvar(() =>
+    rotinaStore.marcar(tarefa.id, data, situacao === 'concluida' ? null : 'concluida'),
+  )
 }
 
 const RESPOSTAS: Record<Situacao, string> = {
