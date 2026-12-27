@@ -5,6 +5,8 @@ const { tmpdir } = require('node:os')
 const { basename, dirname, extname, isAbsolute, join, relative, resolve } = require('node:path')
 const { pathToFileURL } = require('node:url')
 const locais = require('./local-dos-dados.cjs')
+const { criarAtualizador } = require('./atualizador.cjs')
+const { ARGUMENTO, confirmarAbertura, estaInstalado, iniciarAuxiliar, prepararInstalacao } = require('./instalacao.cjs')
 const { criarSaves } = require('./saves.cjs')
 const { criarSegundoPlano, OCULTO } = require('./segundo-plano.cjs')
 
@@ -16,6 +18,8 @@ const SEGURANCA = [
   "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:", "font-src 'self' data:", "worker-src 'self' blob:", "object-src 'none'", "base-uri 'none'",
 ].join('; ')
+/** O programa costuma ficar dias aberto ao lado do relógio, então não basta procurar ao abrir. */
+const INTERVALO_DE_ATUALIZACAO = 6 * 60 * 60_000
 
 app.setName(NOME)
 app.setAppUserModelId('local.controlslife.desktop')
@@ -70,6 +74,29 @@ function iniciar() {
     abrir: mostrarJanela,
     baterPonto: () => janela?.webContents.send('bater-ponto'),
   })
+  const tentativa = app.commandLine.getSwitchValue(ARGUMENTO)
+  const atualizador = criarAtualizador({
+    pasta: estado.pasta,
+    versao: app.getVersion(),
+    instalado: app.isPackaged && estaInstalado(process.execPath),
+    tentativa,
+    pedir: (url, opcoes) => net.fetch(url, opcoes),
+    aoMudar: (atual) => janela?.webContents.send('atualizacao-mudou', atual),
+    async instalar(baixada, { oculto = false }) {
+      const destino = await prepararInstalacao({
+        pasta: estado.pasta,
+        dados: saves.diretorio,
+        executavel: process.execPath,
+        baixada,
+        versao: app.getVersion(),
+        cores: oculto ? null : await coresDaJanela(),
+        argumentos: oculto ? [OCULTO] : [],
+      })
+      await iniciarAuxiliar(destino)
+      setImmediate(() => app.quit())
+    },
+  })
+  app.on('before-quit', () => atualizador.cancelar())
   let aviso = estado.falhou
     ? { tipo: 'erro', texto: `${estado.falhou} Seus dados continuam em ${estado.pasta}.` }
     : estado.mudou
@@ -118,6 +145,7 @@ function iniciar() {
       return canceled ? null : (filePaths[0] ?? null)
     },
     mudar(valor) {
+      if (atualizador.obter().ocupado) throw new Error('Espere a atualização do programa terminar antes de mudar a pasta.')
       // Em desenvolvimento o executável fica no projeto; a pasta dele também não pode ser usada.
       const resultado = locais.pedirMudanca({ appData, valor, proibidas: [dirname(process.execPath)] })
       // O Chromium mantém a pasta aberta, então ela é movida na próxima abertura.
@@ -141,11 +169,32 @@ function iniciar() {
     }
   })
 
+  const acoesDaAtualizacao = {
+    obter: atualizador.obter,
+    verificar: atualizador.verificar,
+    atualizar: atualizador.atualizar,
+    cancelar: atualizador.cancelar,
+    mudarAtiva: atualizador.mudarAtiva,
+    // A interface abriu: se foi por uma atualização, ela deu certo.
+    pronto() {
+      if (confirmarAbertura({ pasta: estado.pasta, id: tentativa, versao: app.getVersion() })) atualizador.atualizado()
+      return atualizador.obter()
+    },
+  }
+  ipcMain.handle('atualizacao', async (evento, acao, valor) => {
+    try {
+      if (!daInterface(evento) || !Object.hasOwn(acoesDaAtualizacao, acao)) throw new Error('Pedido inválido.')
+      return { valor: await acoesDaAtualizacao[acao](valor) }
+    } catch (erro) {
+      return { erro: erro.message }
+    }
+  })
+
   app.on('second-instance', (_evento, argumentos) => {
     if (!argumentos.includes(OCULTO)) mostrarJanela()
   })
   app.on('window-all-closed', () => app.quit())
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     try {
       // Abrir com um save ilegível pelo sistema faria os dados parecerem apagados.
       saves.chaves().forEach((chave) => saves.ler(chave))
@@ -156,8 +205,14 @@ function iniciar() {
     }
     Menu.setApplicationMenu(null)
     protocol.handle(ESQUEMA, servirInterface)
+    const oculto = process.argv.includes(OCULTO)
+    // Não usa a internet: só instala o que já foi baixado. Uma falha aqui não pode impedir o programa de abrir.
+    if (await atualizador.instalarBaixada({ oculto }).catch(() => false)) return
     segundoPlano.aplicar()
-    criarJanela(segundoPlano.podeAbrirOculto() && process.argv.includes(OCULTO))
+    criarJanela(segundoPlano.podeAbrirOculto() && oculto)
+    const procurarAtualizacao = () => void atualizador.verificarSozinho().catch(() => {})
+    setTimeout(procurarAtualizacao, 5000)
+    setInterval(procurarAtualizacao, INTERVALO_DE_ATUALIZACAO)
   })
 }
 
@@ -174,6 +229,23 @@ async function servirInterface(pedido) {
   } catch {
     return new Response(null, { status: 404 })
   }
+}
+
+/** As cores do tema em uso, para a janela que aparece enquanto o programa está fechado. */
+async function coresDaJanela() {
+  const padrao = nativeTheme.shouldUseDarkColors
+    ? { background: '#1d2422', text: '#edf1ef', muted: '#a3b0ab', line: '#36413d', accent: '#57c795' }
+    : { background: '#ffffff', text: '#1c2422', muted: '#56625e', line: '#cdd5d2', accent: '#17714b' }
+  const cores = await janela?.webContents
+    .executeJavaScript(
+      `(() => {
+        const estilo = getComputedStyle(document.documentElement)
+        const cor = (nome) => estilo.getPropertyValue('--mui-palette-' + nome).trim()
+        return { background: cor('background-paper'), text: cor('text-primary'), muted: cor('text-secondary'), line: cor('divider'), accent: cor('primary-main') }
+      })()`,
+    )
+    .catch(() => null)
+  return Object.fromEntries(Object.entries(padrao).map(([nome, cor]) => [nome, /^#[0-9a-f]{6}$/i.test(cores?.[nome]) ? cores[nome] : cor]))
 }
 
 function mostrarJanela() {

@@ -32,6 +32,19 @@ contextBridge.exposeInMainWorld('controlsLife', {
     obter: () => pedir('segundo-plano', 'obter'),
     mudar: (mudanca) => pedir('segundo-plano', 'mudar', mudanca),
   },
+  atualizacao: {
+    obter: () => pedir('atualizacao', 'obter'),
+    pronto: () => pedir('atualizacao', 'pronto'),
+    verificar: () => pedir('atualizacao', 'verificar'),
+    atualizar: () => pedir('atualizacao', 'atualizar'),
+    cancelar: () => pedir('atualizacao', 'cancelar'),
+    mudarAtiva: (ativa) => pedir('atualizacao', 'mudarAtiva', ativa),
+    aoMudar: (ouvinte) => {
+      const ouvir = (_evento, estado) => ouvinte(estado)
+      ipcRenderer.on('atualizacao-mudou', ouvir)
+      return () => ipcRenderer.removeListener('atualizacao-mudou', ouvir)
+    },
+  },
   ponto: {
     mostrar: (ponto) => ipcRenderer.send('ponto', ponto),
     aoBater: (ouvinte) => {

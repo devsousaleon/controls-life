@@ -11,6 +11,34 @@ export interface OpcoesSegundoPlano {
   atalhoOcupado: boolean
 }
 
+export interface EstadoAtualizacao {
+  fase:
+    | 'parado'
+    | 'verificando'
+    | 'atual'
+    | 'disponivel'
+    | 'baixando'
+    /** Baixada e conferida; falta instalar. */
+    | 'pronta'
+    | 'instalando'
+    | 'atualizado'
+    /** A instalação desta versão falhou antes, então ela não é repetida sozinha. */
+    | 'recusada'
+    | 'cancelada'
+    | 'erro'
+  mensagem: string
+  versao: string
+  novaVersao: string | null
+  baixado: number
+  total: number
+  /** Só o programa instalado consegue se atualizar; em desenvolvimento, não. */
+  instalado: boolean
+  /** Procurar e baixar sem perguntar. */
+  ativa: boolean
+  verificadaEm: string | null
+  ocupado: boolean
+}
+
 /** O que o programa desktop oferece à interface (desktop/preload.cjs). No navegador não existe. */
 export interface Programa {
   armazenamento: Armazenamento
@@ -28,6 +56,18 @@ export interface Programa {
     obter(): Promise<OpcoesSegundoPlano>
     /** Devolve como as opções ficaram. */
     mudar(mudanca: Partial<Omit<OpcoesSegundoPlano, 'atalhoOcupado'>>): Promise<OpcoesSegundoPlano>
+  }
+  atualizacao: {
+    obter(): Promise<EstadoAtualizacao>
+    /** Avisa que a interface abriu. Confirma a versão nova depois de uma atualização. */
+    pronto(): Promise<EstadoAtualizacao>
+    verificar(): Promise<EstadoAtualizacao>
+    /** Baixa, se preciso, e instala. O programa fecha e abre sozinho. */
+    atualizar(): Promise<EstadoAtualizacao>
+    cancelar(): Promise<EstadoAtualizacao>
+    mudarAtiva(ativa: boolean): Promise<EstadoAtualizacao>
+    /** Devolve a função que cancela. */
+    aoMudar(ouvinte: (estado: EstadoAtualizacao) => void): () => void
   }
   focar(): void
   ponto: {

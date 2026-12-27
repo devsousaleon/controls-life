@@ -21,9 +21,10 @@ npm run desktop
 ```
 controls-life/
 ├── mobile/                      app Android (Capacitor)
-├── desktop/                     janela, bandeja, arquivos dos dados e escolha da pasta (Electron)
+├── desktop/                     janela, bandeja, dados, escolha da pasta e atualização (Electron)
 └── frontend/src/
     ├── app/                     início da aplicação
+    │   ├── atualizacao/         aviso de versão nova e opções de atualização
     │   ├── backup/              salva e restaura todos os módulos em JSON
     │   ├── configuracoes/       escolha da pasta dos dados e segundo plano
     │   ├── limpeza/             apaga os dados de todos os módulos
@@ -92,7 +93,8 @@ npm run build:android
 ```
 
 Precisa do JDK (`JAVA_HOME`) e do SDK do Android (`ANDROID_HOME`). O resultado é `dist/ControlsLife.apk`,
-um APK de teste, assinado com a chave de depuração deste computador.
+um APK de teste, assinado com a chave de depuração deste computador. A cada versão, mude `versionName` e aumente
+`versionCode` em `mobile/android/app/build.gradle`. O app Android não se atualiza sozinho.
 
 - Os dados ficam em arquivos no espaço privado do app, com os mesmos nomes do Windows. Desinstalar o app
   apaga tudo, e eles não entram no backup do Google: use o backup do próprio programa.
@@ -142,6 +144,29 @@ entra no backup.
 O menu do ícone mostra o resumo do dia e bate o ponto, e o atalho global Ctrl+Alt+P faz o mesmo em qualquer
 programa. A batida é feita pela interface, que continua carregada com a janela fechada. Tudo isso está em
 `desktop/segundo-plano.cjs`.
+
+## Atualizações
+
+O programa instalado procura a última Release estável deste repositório alguns segundos depois de abrir e a
+cada 6 horas. Ele baixa o instalador, confere o tamanho e o SHA-256 informados pelo GitHub e instala na
+próxima abertura, ou na hora, em **Atualizar agora**. Em **Configurações** dá para procurar na hora ou
+desligar a busca automática. O repositório é público, então não há token.
+
+- `desktop/atualizador.cjs` procura e baixa; `desktop/instalacao.cjs` prepara a instalação.
+- `desktop/atualizacao/auxiliar.ps1` roda fora do programa: espera ele fechar, instala e abre a versão nova.
+  Se ela não abrir em 4 minutos, reinstala a anterior. `janela.ps1` mostra o andamento.
+- Uma versão que falhou não é tentada de novo sozinha, só a pedido.
+- Downloads e registros ficam em `atualizacoes`, na pasta dos dados, com uma cópia dos arquivos dos módulos
+  feita antes de instalar. O motivo de uma falha fica em `atualizacoes/<id>/failure.log`.
+- `nsis.guid`, no `package.json`, não pode mudar: é por ele que a instalação existente é encontrada.
+- A versão 0.1.0 não tem atualizador. Quem a usa precisa instalar a 0.2.0 manualmente, uma vez.
+
+Para publicar uma versão:
+
+1. `npm version patch --no-git-tag-version` (ou `minor`) na raiz.
+2. `npm test` e `npm run build:windows`.
+3. Crie uma Release com a tag igual à versão (`0.2.1` ou `v0.2.1`) e anexe `dist/ControlsLife-Setup.exe`, sem
+   mudar o nome. Ela não pode ser rascunho nem pré-lançamento.
 
 ## Importar do banco
 
