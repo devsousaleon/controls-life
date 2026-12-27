@@ -24,6 +24,7 @@ controls-life/
 ├── desktop/                     janela, bandeja, dados, escolha da pasta e atualização (Electron)
 └── frontend/src/
     ├── app/                     início da aplicação
+    │   ├── abertura/            tira a tela de abertura quando tudo está pronto
     │   ├── atualizacao/         aviso de versão nova e opções de atualização
     │   ├── backup/              salva e restaura todos os módulos em JSON
     │   ├── configuracoes/       escolha da pasta dos dados e segundo plano
@@ -94,7 +95,8 @@ npm run build:android
 
 Precisa do JDK (`JAVA_HOME`) e do SDK do Android (`ANDROID_HOME`). O resultado é `dist/ControlsLife.apk`,
 um APK de teste, assinado com a chave de depuração deste computador. A cada versão, mude `versionName` e aumente
-`versionCode` em `mobile/android/app/build.gradle`. O app Android não se atualiza sozinho.
+`versionCode` em `mobile/android/app/build.gradle`. Compilar para testar, sem
+gerar o APK final, é `gradlew testDebugUnitTest assembleDebug` em `mobile/android`.
 
 - Os dados ficam em arquivos no espaço privado do app, com os mesmos nomes do Windows. Desinstalar o app
   apaga tudo, e eles não entram no backup do Google: use o backup do próprio programa.
@@ -103,7 +105,16 @@ um APK de teste, assinado com a chave de depuração deste computador. A cada ve
 - Backup, CSV e PDF abrem a tela do sistema para escolher onde salvar.
 - Os avisos aparecem só com o app aberto na tela. Lembretes agendados ainda não existem.
 - O que muda entre as plataformas fica em `compartilhado/infraestrutura`. A parte nativa está em
-  `ArquivosPlugin.java` e `Saves.java`.
+  `ArquivosPlugin.java`, `Saves.java`, `AtualizacaoPlugin.java` e `Baixador.java`.
+- **Atualizações:** ao abrir, e a cada 6 horas de uso, o app procura a última Release e avisa se ela for mais nova.
+  O `ControlsLife.apk` só é baixado quando a pessoa toca em **Atualizar agora**. O app confere o SHA-256 e abre a
+  instalação do Android, que pede a confirmação. A Release precisa ter o APK, assinado com a mesma chave.
+
+## Tela de abertura
+
+A moeda, o calendário e a digital animados ficam em `frontend/index.html`, para aparecerem antes de a interface
+carregar. `public/abertura.js` aplica o tema e a cor, e `app/abertura/concluirAbertura.ts` tira a tela quando os dados
+foram lidos e a busca por atualização respondeu. Ela dura no mínimo 2 segundos, e a internet segura no máximo 4.
 
 ## Animações
 
@@ -147,8 +158,7 @@ programa. A batida é feita pela interface, que continua carregada com a janela 
 
 ## Atualizações
 
-O programa instalado procura a última Release estável deste repositório alguns segundos depois de abrir e a
-cada 6 horas. Ele baixa o instalador, confere o tamanho e o SHA-256 informados pelo GitHub e instala na
+O programa instalado procura a última Release estável deste repositório ao abrir e a cada 6 horas. Ele baixa o instalador, confere o tamanho e o SHA-256 informados pelo GitHub e instala na
 próxima abertura, ou na hora, em **Atualizar agora**. Em **Configurações** dá para procurar na hora ou
 desligar a busca automática. O repositório é público, então não há token.
 

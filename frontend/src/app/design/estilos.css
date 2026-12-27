@@ -182,6 +182,13 @@
   }
 }
 
+/* Em celulares estreitos, os cinco ícones cabem ao lado da marca. */
+@media (max-width: 430px) {
+  .ferramentas > button {
+    padding: 4px;
+  }
+}
+
 /* Efeito de dock: o tamanho e a posição vêm do componente Dock. */
 .ferramentas > button {
   transition:

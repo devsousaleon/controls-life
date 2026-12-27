@@ -97,6 +97,8 @@ function iniciar() {
     },
   })
   app.on('before-quit', () => atualizador.cancelar())
+  const procurarAtualizacao = () => void atualizador.verificarSozinho().catch(() => {})
+  let primeiraBusca = null
   let aviso = estado.falhou
     ? { tipo: 'erro', texto: `${estado.falhou} Seus dados continuam em ${estado.pasta}.` }
     : estado.mudou
@@ -175,9 +177,13 @@ function iniciar() {
     atualizar: atualizador.atualizar,
     cancelar: atualizador.cancelar,
     mudarAtiva: atualizador.mudarAtiva,
-    // A interface abriu: se foi por uma atualização, ela deu certo.
+    // A interface abriu: se foi por uma atualização, ela deu certo. Senão, a tela de abertura espera a busca.
     pronto() {
-      if (confirmarAbertura({ pasta: estado.pasta, id: tentativa, versao: app.getVersion() })) atualizador.atualizado()
+      clearTimeout(primeiraBusca)
+      if (confirmarAbertura({ pasta: estado.pasta, id: tentativa, versao: app.getVersion() })) {
+        atualizador.atualizado()
+        primeiraBusca = setTimeout(procurarAtualizacao, 60_000)
+      } else procurarAtualizacao()
       return atualizador.obter()
     },
   }
@@ -210,8 +216,8 @@ function iniciar() {
     if (await atualizador.instalarBaixada({ oculto }).catch(() => false)) return
     segundoPlano.aplicar()
     criarJanela(segundoPlano.podeAbrirOculto() && oculto)
-    const procurarAtualizacao = () => void atualizador.verificarSozinho().catch(() => {})
-    setTimeout(procurarAtualizacao, 5000)
+    // Quem começa a busca é a interface. Se ela não abrir, uma correção ainda precisa conseguir chegar.
+    primeiraBusca = setTimeout(procurarAtualizacao, 30_000)
     setInterval(procurarAtualizacao, INTERVALO_DE_ATUALIZACAO)
   })
 }

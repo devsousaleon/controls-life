@@ -1,4 +1,5 @@
 import { Alert, Box, Button, FormControlLabel, LinearProgress, Switch, Typography } from '@mui/material'
+import { ehAndroid } from '../../../compartilhado/infraestrutura/android'
 import type { EstadoAtualizacao } from '../../../compartilhado/infraestrutura/programa'
 import { pedirAtualizacao, useAtualizacao } from '../funcionalidades/atualizacao'
 
@@ -48,7 +49,7 @@ export function PainelAtualizacao() {
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
         {temNova && instalado && (
           <Button variant="contained" disabled={ocupado} onClick={() => pedirAtualizacao((api) => api.atualizar())}>
-            Atualizar e reiniciar
+            {ehAndroid() ? 'Atualizar' : 'Atualizar e reiniciar'}
           </Button>
         )}
         <Button disabled={ocupado} onClick={() => pedirAtualizacao((api) => api.verificar())}>
@@ -58,7 +59,11 @@ export function PainelAtualizacao() {
       </Box>
       {instalado ? (
         <FormControlLabel
-          label="Baixar novas versões sozinho e instalar na próxima abertura"
+          label={
+            ehAndroid()
+              ? 'Procurar novas versões ao abrir'
+              : 'Baixar novas versões sozinho e instalar na próxima abertura'
+          }
           control={
             <Switch checked={estado.ativa} onChange={(_, ativa) => pedirAtualizacao((api) => api.mudarAtiva(ativa))} />
           }

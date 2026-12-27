@@ -8,7 +8,7 @@ interface SavesAndroid {
   remover(chave: string): string
 }
 
-interface PluginsAndroid {
+export interface PluginsAndroid {
   Arquivos: {
     salvar(arquivo: { nome: string; conteudo: string; tipo: string }): Promise<{ salvo: boolean }>
   }
@@ -18,6 +18,17 @@ interface PluginsAndroid {
       ouvinte: (dados: { canGoBack: boolean }) => void,
     ): { remove(): unknown } | Promise<{ remove(): unknown }>
     minimizeApp(): Promise<void>
+    getInfo(): Promise<{ version: string }>
+  }
+  /** AtualizacaoPlugin.java */
+  Atualizacao: {
+    /** Baixa e confere. Se o mesmo arquivo já estiver no aparelho, não baixa de novo. */
+    baixar(apk: { url: string; tamanho: number; sha256: string }): Promise<void>
+    cancelar(): Promise<void>
+    /** Abre a tela de instalação do Android. Falso se a pessoa não permitir. */
+    instalar(): Promise<{ aberto: boolean }>
+    limpar(): Promise<void>
+    addListener(evento: 'progresso', ouvinte: (dados: { baixado: number }) => void): unknown
   }
 }
 
