@@ -1,5 +1,18 @@
-import { createTheme } from '@mui/material/styles'
+import { createTheme, type Theme } from '@mui/material/styles'
 import { CORES_DO_SISTEMA, type CorId } from './cor'
+
+/** Fundo do que abre por cima da tela: o do sistema com um toque da cor escolhida. */
+const tingido = (papel: number) =>
+  `color-mix(in oklab, var(--mui-palette-background-paper) ${papel}%, var(--mui-palette-primary-main))`
+
+const sobreposto = (raio: number) => ({ theme }: { theme: Theme }) => ({
+  borderRadius: raio,
+  backgroundImage: 'none',
+  '--janela': tingido(97),
+  backgroundColor: 'var(--janela)',
+  border: '1px solid color-mix(in oklab, var(--mui-palette-divider) 80%, var(--mui-palette-primary-main))',
+  ...theme.applyStyles('dark', { '--janela': tingido(89) }),
+})
 
 /** Tema do MUI com a cor de destaque escolhida, em claro e escuro. */
 function criarTema(claro: string, escuro: string) {
@@ -38,6 +51,8 @@ function criarTema(claro: string, escuro: string) {
     },
     components: {
       MuiButton: { defaultProps: { disableElevation: true } },
+      MuiDialog: { styleOverrides: { paper: sobreposto(20) } },
+      MuiPopover: { styleOverrides: { paper: sobreposto(14) } },
       // Alguns seletores ficam direto sobre o fundo animado.
       MuiToggleButtonGroup: {
         styleOverrides: { root: { backgroundColor: 'var(--mui-palette-background-paper)' } },

@@ -1,17 +1,14 @@
-import { Fragment, useRef, useState, type DragEvent, type FormEvent } from 'react'
+import { Fragment, useRef, useState, type DragEvent } from 'react'
 import {
   Alert,
   Box,
   Button,
   Checkbox,
   CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   TextField,
   Typography,
 } from '@mui/material'
+import { Janela } from '../../../../compartilhado/design/janela/Janela'
 import { dataDaChave } from '../../../../compartilhado/funcionalidades/tempo'
 import { formatarReais } from '../../dominio/dinheiro'
 import { efeitoNoCaixa, resumir } from '../../dominio/resumo'
@@ -117,8 +114,7 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
   const resumo = resumir(escolhidos.map((i) => i.campos))
   const totalEncontrado = lotes.reduce((soma, l) => soma + l.itens.length, 0)
 
-  function importar(evento: FormEvent) {
-    evento.preventDefault()
+  function importar() {
     if (!escolhidos.length) return
     if (!importarItens(escolhidos)) return
     const maisRecente = escolhidos.reduce((m, i) => (i.campos.data > m ? i.campos.data : m), '')
@@ -127,6 +123,11 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
   }
 
   const revisando = etapa.tipo === 'revisar'
+
+  function abrirComSenha() {
+    if (etapa.tipo === 'senha' && senha) void processar([etapa.arquivo, ...etapa.fila], lotes, falhas, senha)
+  }
+
   const avisoDeFalhas = falhas.length > 0 && (
     <Alert severity="warning">
       {falhas.length === 1 ? 'Um arquivo não foi lido:' : `${falhas.length} arquivos não foram lidos:`}
@@ -139,207 +140,188 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
   )
 
   return (
-    <Dialog
-      open
-      onClose={aoFechar}
-      fullWidth
-      maxWidth={revisando ? 'md' : 'xs'}
-      slotProps={{ paper: { sx: { mx: { xs: 1, sm: 4 }, width: { xs: 'calc(100% - 16px)', sm: undefined } } } }}
-    >
-      <form onSubmit={importar} noValidate>
-        <DialogTitle>Importar do banco</DialogTitle>
-        <DialogContent sx={{ display: 'grid', gap: 2, px: { xs: 2, sm: 3 } }}>
-          <input
-            ref={entrada}
-            hidden
-            multiple
-            type="file"
-            accept={FORMATOS_ACEITOS}
-            onChange={(e) => {
-              const arquivos = e.target.files
-              adicionar(arquivos)
-              e.target.value = ''
-            }}
-          />
-
-          {etapa.tipo === 'escolher' && (
-            <>
-              <Typography color="textSecondary">
-                Envie faturas do cartão e extratos da conta do Nubank, um ou vários de uma vez. Você
-                revisa tudo antes de importar. Os arquivos são lidos aqui no navegador e não são
-                enviados para lugar nenhum.
-              </Typography>
-              {avisoDeFalhas}
-              <Box
-                onDragOver={(e) => {
-                  e.preventDefault()
-                  setArrastando(true)
-                }}
-                onDragLeave={() => setArrastando(false)}
-                onDrop={soltar}
-                sx={{
-                  display: 'grid',
-                  justifyItems: 'center',
-                  gap: 1.5,
-                  py: 4,
-                  px: 2,
-                  border: 2,
-                  borderStyle: 'dashed',
-                  borderRadius: 2,
-                  borderColor: arrastando ? 'primary.main' : 'divider',
-                  bgcolor: arrastando ? 'action.hover' : 'transparent',
-                  textAlign: 'center',
-                }}
-              >
-                <Button variant="contained" onClick={() => entrada.current?.click()}>
-                  Escolher arquivos
-                </Button>
-                <Typography variant="body2" color="textSecondary">
-                  ou arraste para cá: PDF, CSV ou OFX
-                </Typography>
-              </Box>
-              <Typography variant="body2" color="textSecondary">
-                Se o banco oferecer CSV ou OFX, prefira: a leitura é mais precisa que a do PDF e
-                importar o mesmo período de novo não duplica nada.
-              </Typography>
-            </>
-          )}
-
-          {etapa.tipo === 'lendo' && (
-            <Box sx={{ display: 'grid', justifyItems: 'center', gap: 2, py: 5, textAlign: 'center' }}>
-              <CircularProgress />
-              <Typography color="textSecondary" sx={{ overflowWrap: 'anywhere' }}>
-                {etapa.total > 1 ? `Lendo ${etapa.atual} de ${etapa.total}: ` : 'Lendo '}
-                {etapa.nomeArquivo}…
-              </Typography>
-            </Box>
-          )}
-
-          {etapa.tipo === 'senha' && (
-            <>
-              <Alert severity="info">
-                <strong style={{ overflowWrap: 'anywhere' }}>{etapa.arquivo.name}</strong>: {etapa.erro}
-              </Alert>
-              <TextField
-                autoFocus
-                type="password"
-                label="Senha do PDF"
-                value={senha}
-                onChange={(e) => setSenha(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && senha) {
-                    e.preventDefault()
-                    void processar([etapa.arquivo, ...etapa.fila], lotes, falhas, senha)
-                  }
-                }}
-              />
-            </>
-          )}
-
-          {etapa.tipo === 'revisar' && (
-            <>
-              <Typography color="textSecondary">
-                {lotes.length === 1 ? '1 arquivo' : `${lotes.length} arquivos`} · {totalEncontrado}{' '}
-                encontrados. Confira o tipo e a categoria sugeridos. Itens desmarcados não são importados.
-              </Typography>
-              {avisoDeFalhas}
-              <Box sx={{ display: 'flex', gap: 1 }}>
-                <Button size="small" onClick={() => marcarTodos(true)}>
-                  Marcar todos
-                </Button>
-                <Button size="small" onClick={() => marcarTodos(false)}>
-                  Desmarcar todos
-                </Button>
-              </Box>
-              <Box
-                component="ul"
-                sx={{ listStyle: 'none', m: 0, p: 0, pr: 0.5, maxHeight: '50vh', overflowY: 'auto' }}
-              >
-                {lotes.map((lote, l) => (
-                  <Fragment key={`${l}-${lote.nomeArquivo}`}>
-                    <Box
-                      component="li"
-                      sx={{
-                        position: 'sticky',
-                        top: 0,
-                        zIndex: 1,
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: 1,
-                        alignItems: 'baseline',
-                        py: 1,
-                        bgcolor: 'background.paper',
-                        borderBottom: 1,
-                        borderColor: 'divider',
-                      }}
-                    >
-                      <Typography sx={{ fontWeight: 600 }}>{NOMES_ORIGEM[lote.origem]}</Typography>
-                      <Typography variant="body2" color="textSecondary" sx={{ overflowWrap: 'anywhere' }}>
-                        {lote.nomeArquivo} · {lote.itens.filter((i) => i.incluir).length} de{' '}
-                        {lote.itens.length} marcados
-                      </Typography>
-                    </Box>
-                    {lote.itens.map((item, j) => (
-                      <LinhaItem
-                        key={`${item.id}-${j}`}
-                        item={item}
-                        categorias={categorias[item.campos.tipo]}
-                        aoMarcar={(incluir) => mudarItem(l, j, (i) => ({ ...i, incluir }))}
-                        aoMudarTipo={(tipo) =>
-                          mudarItem(l, j, (i) => ({
-                            ...i,
-                            campos: {
-                              ...i.campos,
-                              tipo,
-                              categoria: categorias[tipo].includes(i.campos.categoria) ? i.campos.categoria : 'Outros',
-                            },
-                          }))
-                        }
-                        aoMudarCategoria={(categoria) =>
-                          mudarItem(l, j, (i) => ({ ...i, campos: { ...i.campos, categoria } }))
-                        }
-                      />
-                    ))}
-                  </Fragment>
-                ))}
-              </Box>
-              <Typography color="textSecondary">
-                {escolhidos.length} selecionados · Ganhos {formatarReais(resumo.ganhos)} · Gastos{' '}
-                {formatarReais(resumo.gastos)}
-                {resumo.investido !== 0 && ` · Investido ${formatarReais(resumo.investido)}`}
-              </Typography>
-            </>
-          )}
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5, flexWrap: 'wrap' }}>
-          {revisando && (
-            <Button sx={{ mr: 'auto' }} onClick={() => entrada.current?.click()}>
-              Adicionar arquivos
-            </Button>
-          )}
-          {etapa.tipo === 'senha' && (
-            <Button sx={{ mr: 'auto' }} onClick={() => void processar(etapa.fila, lotes, [...falhas, `${etapa.arquivo.name}: ignorado (protegido por senha).`])}>
+    <Janela
+      titulo="Importar do banco"
+      largura={revisando ? 'md' : 'xs'}
+      acao={revisando ? `Importar ${escolhidos.length}` : etapa.tipo === 'senha' ? 'Abrir' : undefined}
+      acaoDesabilitada={revisando ? escolhidos.length === 0 : !senha}
+      extras={
+        revisando ? (
+          <Button onClick={() => entrada.current?.click()}>Adicionar arquivos</Button>
+        ) : (
+          etapa.tipo === 'senha' && (
+            <Button
+              onClick={() =>
+                void processar(etapa.fila, lotes, [...falhas, `${etapa.arquivo.name}: ignorado (protegido por senha).`])
+              }
+            >
               Pular arquivo
             </Button>
-          )}
-          <Button onClick={aoFechar}>Cancelar</Button>
-          {etapa.tipo === 'senha' && (
-            <Button
-              variant="contained"
-              disabled={!senha}
-              onClick={() => void processar([etapa.arquivo, ...etapa.fila], lotes, falhas, senha)}
-            >
-              Abrir
+          )
+        )
+      }
+      aoFechar={aoFechar}
+      aoEnviar={() => {
+        if (revisando) importar()
+        else abrirComSenha()
+      }}
+    >
+      <input
+        ref={entrada}
+        hidden
+        multiple
+        type="file"
+        accept={FORMATOS_ACEITOS}
+        onChange={(e) => {
+          const arquivos = e.target.files
+          adicionar(arquivos)
+          e.target.value = ''
+        }}
+      />
+
+      {etapa.tipo === 'escolher' && (
+        <>
+          <Typography color="textSecondary">
+            Envie faturas do cartão e extratos da conta do Nubank, um ou vários de uma vez. Você
+            revisa tudo antes de importar. Os arquivos são lidos aqui no navegador e não são
+            enviados para lugar nenhum.
+          </Typography>
+          {avisoDeFalhas}
+          <Box
+            onDragOver={(e) => {
+              e.preventDefault()
+              setArrastando(true)
+            }}
+            onDragLeave={() => setArrastando(false)}
+            onDrop={soltar}
+            sx={{
+              display: 'grid',
+              justifyItems: 'center',
+              gap: 1.5,
+              py: 4,
+              px: 2,
+              border: 2,
+              borderStyle: 'dashed',
+              borderRadius: 2,
+              borderColor: arrastando ? 'primary.main' : 'divider',
+              bgcolor: arrastando ? 'action.hover' : 'transparent',
+              textAlign: 'center',
+            }}
+          >
+            <Button variant="contained" onClick={() => entrada.current?.click()}>
+              Escolher arquivos
             </Button>
-          )}
-          {revisando && (
-            <Button type="submit" variant="contained" disabled={!escolhidos.length}>
-              Importar {escolhidos.length}
+            <Typography variant="body2" color="textSecondary">
+              ou arraste para cá: PDF, CSV ou OFX
+            </Typography>
+          </Box>
+          <Typography variant="body2" color="textSecondary">
+            Se o banco oferecer CSV ou OFX, prefira: a leitura é mais precisa que a do PDF e
+            importar o mesmo período de novo não duplica nada.
+          </Typography>
+        </>
+      )}
+
+      {etapa.tipo === 'lendo' && (
+        <Box sx={{ display: 'grid', justifyItems: 'center', gap: 2, py: 5, textAlign: 'center' }}>
+          <CircularProgress />
+          <Typography color="textSecondary" sx={{ overflowWrap: 'anywhere' }}>
+            {etapa.total > 1 ? `Lendo ${etapa.atual} de ${etapa.total}: ` : 'Lendo '}
+            {etapa.nomeArquivo}…
+          </Typography>
+        </Box>
+      )}
+
+      {etapa.tipo === 'senha' && (
+        <>
+          <Alert severity="info">
+            <strong style={{ overflowWrap: 'anywhere' }}>{etapa.arquivo.name}</strong>: {etapa.erro}
+          </Alert>
+          <TextField
+            autoFocus
+            type="password"
+            label="Senha do PDF"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+          />
+        </>
+      )}
+
+      {etapa.tipo === 'revisar' && (
+        <>
+          <Typography color="textSecondary">
+            {lotes.length === 1 ? '1 arquivo' : `${lotes.length} arquivos`} · {totalEncontrado}{' '}
+            encontrados. Confira o tipo e a categoria sugeridos. Itens desmarcados não são importados.
+          </Typography>
+          {avisoDeFalhas}
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <Button size="small" onClick={() => marcarTodos(true)}>
+              Marcar todos
             </Button>
-          )}
-        </DialogActions>
-      </form>
-    </Dialog>
+            <Button size="small" onClick={() => marcarTodos(false)}>
+              Desmarcar todos
+            </Button>
+          </Box>
+          <Box
+            component="ul"
+            sx={{ listStyle: 'none', m: 0, p: 0, pr: 0.5, maxHeight: '50vh', overflowY: 'auto' }}
+          >
+            {lotes.map((lote, l) => (
+              <Fragment key={`${l}-${lote.nomeArquivo}`}>
+                <Box
+                  component="li"
+                  sx={{
+                    position: 'sticky',
+                    top: 0,
+                    zIndex: 1,
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 1,
+                    alignItems: 'baseline',
+                    py: 1,
+                    bgcolor: 'var(--janela)',
+                    borderBottom: 1,
+                    borderColor: 'divider',
+                  }}
+                >
+                  <Typography sx={{ fontWeight: 600 }}>{NOMES_ORIGEM[lote.origem]}</Typography>
+                  <Typography variant="body2" color="textSecondary" sx={{ overflowWrap: 'anywhere' }}>
+                    {lote.nomeArquivo} · {lote.itens.filter((i) => i.incluir).length} de{' '}
+                    {lote.itens.length} marcados
+                  </Typography>
+                </Box>
+                {lote.itens.map((item, j) => (
+                  <LinhaItem
+                    key={`${item.id}-${j}`}
+                    item={item}
+                    categorias={categorias[item.campos.tipo]}
+                    aoMarcar={(incluir) => mudarItem(l, j, (i) => ({ ...i, incluir }))}
+                    aoMudarTipo={(tipo) =>
+                      mudarItem(l, j, (i) => ({
+                        ...i,
+                        campos: {
+                          ...i.campos,
+                          tipo,
+                          categoria: categorias[tipo].includes(i.campos.categoria) ? i.campos.categoria : 'Outros',
+                        },
+                      }))
+                    }
+                    aoMudarCategoria={(categoria) =>
+                      mudarItem(l, j, (i) => ({ ...i, campos: { ...i.campos, categoria } }))
+                    }
+                  />
+                ))}
+              </Fragment>
+            ))}
+          </Box>
+          <Typography color="textSecondary">
+            {escolhidos.length} selecionados · Ganhos {formatarReais(resumo.ganhos)} · Gastos{' '}
+            {formatarReais(resumo.gastos)}
+            {resumo.investido !== 0 && ` · Investido ${formatarReais(resumo.investido)}`}
+          </Typography>
+        </>
+      )}
+    </Janela>
   )
 }
 

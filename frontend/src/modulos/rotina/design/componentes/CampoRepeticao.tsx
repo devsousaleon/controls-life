@@ -1,12 +1,16 @@
-import { Box, Button, FormHelperText, MenuItem, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material'
+import { Box, FormHelperText, Typography } from '@mui/material'
+import { CampoBloco } from '../../../../compartilhado/design/janela/CampoBloco'
+import { Calendario } from '../../../../compartilhado/design/janela/Calendario'
+import { Opcoes } from '../../../../compartilhado/design/janela/Opcoes'
+import { diaDaSemana } from '../../../../compartilhado/funcionalidades/tempo'
 import { DIAS_SEMANA } from '../../funcionalidades/textos'
 import type { ErrosTarefa, FormaDeRepetir, FormularioTarefa } from '../../validacao/validarTarefa'
 
-const FORMAS: { id: FormaDeRepetir; nome: string }[] = [
-  { id: 'nunca', nome: 'Não repetir' },
-  { id: 'semanal', nome: 'Dias da semana' },
-  { id: 'mensal', nome: 'Todo mês' },
-  { id: 'intervalo', nome: 'A cada alguns dias' },
+const FORMAS: { valor: FormaDeRepetir; nome: string }[] = [
+  { valor: 'nunca', nome: 'Não repetir' },
+  { valor: 'semanal', nome: 'Dias da semana' },
+  { valor: 'mensal', nome: 'Todo mês' },
+  { valor: 'intervalo', nome: 'A cada alguns dias' },
 ]
 
 const ATALHOS = [
@@ -22,77 +26,75 @@ interface Props {
 
 /** Se e como a tarefa se repete, e até quando. */
 export function CampoRepeticao({ form, erros, aoMudar }: Props) {
-  const { repetir } = form
+  const { repetir, diasSemana, ultimoDia } = form
+  const chave = (dias: number[]) => [...dias].sort().join()
+
+  function escolherForma(forma: FormaDeRepetir) {
+    const semDias = forma === 'semanal' && diasSemana.length === 0
+    aoMudar({ repetir: forma, ...(semDias && { diasSemana: [diaDaSemana(form.data)] }) })
+  }
+
   return (
-    <Box sx={{ display: 'grid', gap: 2 }}>
-      <TextField
-        select
-        label="Repetir"
-        value={repetir}
-        onChange={(e) => aoMudar({ repetir: e.target.value as FormaDeRepetir })}
-      >
-        {FORMAS.map(({ id, nome }) => (
-          <MenuItem key={id} value={id}>
-            {nome}
-          </MenuItem>
-        ))}
-      </TextField>
+    <Box sx={{ display: 'grid', gap: 1.5 }}>
+      <Opcoes rotulo="Repetir" opcoes={FORMAS} valor={repetir} aoEscolher={escolherForma} />
       {repetir === 'semanal' && (
-        <Box>
-          <ToggleButtonGroup
-            fullWidth
-            size="small"
-            color="primary"
-            aria-label="Dias em que se repete"
-            value={form.diasSemana}
-            onChange={(_, diasSemana: number[]) => aoMudar({ diasSemana })}
-          >
-            {DIAS_SEMANA.map(({ dia, curto, nome }) => (
-              <ToggleButton key={dia} value={dia} aria-label={nome} sx={{ px: 0 }}>
-                {curto}
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
+        <>
+          <Opcoes
+            rotulo="Dias em que se repete"
+            opcoes={DIAS_SEMANA.map(({ dia, curto }) => ({ valor: dia, nome: curto }))}
+            valor={diasSemana}
+            aoEscolher={(dia) =>
+              aoMudar({
+                diasSemana: diasSemana.includes(dia) ? diasSemana.filter((d) => d !== dia) : [...diasSemana, dia],
+              })
+            }
+          />
+          <Opcoes
+            rotulo="Conjuntos de dias"
+            opcoes={ATALHOS.map(({ nome, dias }) => ({ valor: chave(dias), nome }))}
+            valor={chave(diasSemana)}
+            aoEscolher={(escolhida) => aoMudar({ diasSemana: escolhida.split(',').map(Number) })}
+          />
           {erros.repetir && <FormHelperText error>{erros.repetir}</FormHelperText>}
-          <Box sx={{ mt: 0.5, ml: -0.5 }}>
-            {ATALHOS.map(({ nome, dias }) => (
-              <Button key={nome} size="small" onClick={() => aoMudar({ diasSemana: dias })}>
-                {nome}
-              </Button>
-            ))}
-          </Box>
-        </Box>
+        </>
       )}
       {repetir === 'mensal' && (
-        <TextField
-          label="Dia do mês"
-          value={form.diaDoMes}
-          error={Boolean(erros.repetir)}
-          helperText={erros.repetir ?? 'Em meses mais curtos, vale o último dia.'}
-          onChange={(e) => aoMudar({ diaDoMes: e.target.value })}
-          slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+        <CampoBloco
+          rotulo="Dia do mês"
+          valor={form.diaDoMes}
+          erro={erros.repetir}
+          ajuda="Em meses mais curtos, vale o último dia."
+          entrada={{ inputMode: 'numeric', onChange: (e) => aoMudar({ diaDoMes: e.target.value }) }}
         />
       )}
       {repetir === 'intervalo' && (
-        <TextField
-          label="Intervalo em dias"
-          value={form.intervalo}
-          error={Boolean(erros.repetir)}
-          helperText={erros.repetir ?? 'Com 2, acontece dia sim, dia não.'}
-          onChange={(e) => aoMudar({ intervalo: e.target.value })}
-          slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+        <CampoBloco
+          rotulo="Intervalo em dias"
+          valor={form.intervalo}
+          erro={erros.repetir}
+          ajuda="Com 2, acontece dia sim, dia não."
+          entrada={{ inputMode: 'numeric', onChange: (e) => aoMudar({ intervalo: e.target.value }) }}
         />
       )}
       {repetir !== 'nunca' && (
-        <TextField
-          type="date"
-          label="Último dia (opcional)"
-          value={form.ultimoDia}
-          error={Boolean(erros.ultimoDia)}
-          helperText={erros.ultimoDia}
-          onChange={(e) => aoMudar({ ultimoDia: e.target.value })}
-          slotProps={{ inputLabel: { shrink: true } }}
-        />
+        <Box sx={{ display: 'grid', gap: 1 }}>
+          <Typography variant="body2" color="textSecondary">
+            Até quando
+          </Typography>
+          <Opcoes
+            rotulo="Até quando"
+            opcoes={[
+              { valor: 'sempre', nome: 'Sem fim' },
+              { valor: 'dia', nome: 'Até um dia' },
+            ]}
+            valor={ultimoDia ? 'dia' : 'sempre'}
+            aoEscolher={(fim) => aoMudar({ ultimoDia: fim === 'dia' ? ultimoDia || form.data : '' })}
+          />
+          {ultimoDia && (
+            <Calendario valor={ultimoDia} minimo={form.data} aoEscolher={(dia) => aoMudar({ ultimoDia: dia })} />
+          )}
+          {erros.ultimoDia && <FormHelperText error>{erros.ultimoDia}</FormHelperText>}
+        </Box>
       )}
     </Box>
   )

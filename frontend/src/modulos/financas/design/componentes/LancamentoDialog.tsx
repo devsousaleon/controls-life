@@ -1,24 +1,23 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { Box, TextField, Typography } from '@mui/material'
 import {
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControlLabel,
-  MenuItem,
-  Switch,
-  TextField,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography,
-} from '@mui/material'
+  IconeCalendario,
+  IconeCategorias,
+  IconeMover,
+  IconeNotas,
+  IconeRepetir,
+} from '../../../../compartilhado/design/icones'
+import { Calendario } from '../../../../compartilhado/design/janela/Calendario'
+import { CampoDestaque } from '../../../../compartilhado/design/janela/CampoDestaque'
+import { Etiquetas } from '../../../../compartilhado/design/janela/Etiquetas'
+import { Janela } from '../../../../compartilhado/design/janela/Janela'
+import { Opcoes } from '../../../../compartilhado/design/janela/Opcoes'
+import { nomeDoDia, somarDias } from '../../../../compartilhado/funcionalidades/tempo'
 import { formatarDecimal, lerDinheiro } from '../../dominio/dinheiro'
 import { efeitoNoCaixa, saldosAtuais } from '../../dominio/resumo'
 import { TIPOS, type Lancamento, type TipoLancamento } from '../../dominio/tipos'
 import { criarLancamento, editarLancamento, excluirLancamento } from '../../funcionalidades/acoes'
-import { EXPLICACOES, NOMES_TIPO, PERGUNTAS } from '../../funcionalidades/textos'
+import { ACOES_TIPO, EXPLICACOES, NOMES_TIPO, PERGUNTAS } from '../../funcionalidades/textos'
 import { useFinancas } from '../../funcionalidades/useFinancas'
 import { useReais } from '../../funcionalidades/useReais'
 import {
@@ -45,6 +44,8 @@ export function LancamentoDialog({ hoje, dataInicial, lancamento, aoFechar }: Pr
   ]
   const ehFixo = livro.fixos.some((f) => f.id === lancamento?.fixoId)
   const [mensal, setMensal] = useState(false)
+  // A categoria é obrigatória, então um lançamento novo já começa com ela aberta.
+  const [aberta, setAberta] = useState<string | null>(lancamento ? null : 'categoria')
   const [erros, setErros] = useState<ErrosLancamento>({})
   const [form, setForm] = useState<FormularioLancamento>({
     tipo: lancamento?.tipo ?? 'gasto',
@@ -56,8 +57,9 @@ export function LancamentoDialog({ hoje, dataInicial, lancamento, aoFechar }: Pr
   })
 
   const valor = lerDinheiro(form.valor)
+  const caixaAtual = saldosAtuais(livro).caixa
   const caixaSemEste =
-    saldosAtuais(livro).caixa - (lancamento ? efeitoNoCaixa(lancamento) : 0)
+    caixaAtual - (lancamento ? efeitoNoCaixa(lancamento) : 0)
   const caixaDepois = valor ? caixaSemEste + efeitoNoCaixa({ tipo: form.tipo, valor }) : null
 
   function mudar(mudanca: Partial<FormularioLancamento>) {
@@ -69,11 +71,13 @@ export function LancamentoDialog({ hoje, dataInicial, lancamento, aoFechar }: Pr
     mudar({ tipo, categoria: categoriasDe(tipo).includes(form.categoria) ? form.categoria : '' })
   }
 
-  function enviar(evento: FormEvent) {
-    evento.preventDefault()
+  function enviar() {
     const resultado = validarLancamento(form, hoje, categoriasDe(form.tipo))
     if (!resultado.ok) {
-      setErros(resultado.erros)
+      const { erros } = resultado
+      setErros(erros)
+      const comErro = (['categoria', 'data', 'observacao'] as const).find((id) => erros[id])
+      if (comErro) setAberta(comErro)
       return
     }
     const salvou = lancamento
@@ -82,93 +86,143 @@ export function LancamentoDialog({ hoje, dataInicial, lancamento, aoFechar }: Pr
     if (salvou) aoFechar()
   }
 
-  const campo = (id: 'valor' | 'nome' | 'categoria' | 'data' | 'observacao') => ({
-    value: form[id],
-    error: Boolean(erros[id]),
-    helperText: erros[id],
-    onChange: (e: { target: { value: string } }) => mudar({ [id]: e.target.value }),
-  })
-
   return (
-    <Dialog open onClose={aoFechar} fullWidth maxWidth="xs">
-      <form onSubmit={enviar} noValidate>
-        <DialogTitle>{lancamento ? 'Editar lançamento' : 'Novo lançamento'}</DialogTitle>
-        <DialogContent sx={{ display: 'grid', gap: 2.5 }}>
-          <Box>
-            <ToggleButtonGroup
-              exclusive
-              fullWidth
-              size="small"
-              color="primary"
-              aria-label="Tipo de lançamento"
-              value={form.tipo}
-              onChange={(_, tipo: TipoLancamento | null) => tipo && mudarTipo(tipo)}
-            >
-              {TIPOS.map((tipo) => (
-                <ToggleButton key={tipo} value={tipo} sx={{ px: 0.5 }}>
-                  {NOMES_TIPO[tipo]}
-                </ToggleButton>
-              ))}
-            </ToggleButtonGroup>
-            {EXPLICACOES[form.tipo] && (
-              <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
-                {EXPLICACOES[form.tipo]}
-              </Typography>
-            )}
-          </Box>
-          <TextField
-            autoFocus
-            label="Valor (R$)"
-            {...campo('valor')}
-            slotProps={{
-              htmlInput: { inputMode: 'decimal', style: { fontSize: '1.5rem', fontWeight: 700 } },
-            }}
-          />
-          <TextField label={PERGUNTAS[form.tipo]} {...campo('nome')} />
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2.5 }}>
-            <TextField select label="Categoria" {...campo('categoria')}>
-              {categoriasDe(form.tipo).map((categoria) => (
-                <MenuItem key={categoria} value={categoria}>
-                  {categoria}
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              type="date"
-              label="Data"
-              {...campo('data')}
-              slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: hoje } }}
-            />
-          </Box>
-          <TextField label="Observação (opcional)" {...campo('observacao')} />
-          <FormControlLabel
-            control={<Switch checked={mensal} onChange={(_, ligado) => setMensal(ligado)} />}
-            label={ehFixo ? 'Usar estes dados também nos próximos meses' : 'Repetir todo mês'}
-          />
-          {caixaDepois !== null && !mensal && (
-            <Typography color="textSecondary">
-              Em caixa depois: <strong>{reais(caixaDepois)}</strong>
-            </Typography>
-          )}
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          {lancamento && (
-            <Button
-              color="error"
-              sx={{ mr: 'auto' }}
-              onClick={() => {
-                if (excluirLancamento(lancamento.id)) aoFechar()
-              }}
-            >
-              Excluir
-            </Button>
-          )}
-          <Button onClick={aoFechar}>Cancelar</Button>
-          <Button type="submit" variant="contained">
-            Salvar
-          </Button>
-        </DialogActions>
-      </form>
-    </Dialog>
+    <Janela
+      titulo={lancamento ? 'Editar lançamento' : 'Novo lançamento'}
+      acao={lancamento ? 'Salvar' : ACOES_TIPO[form.tipo]}
+      nota={!lancamento && 'Enter salva'}
+      aoFechar={aoFechar}
+      aoEnviar={enviar}
+      aoExcluir={
+        lancamento &&
+        (() => {
+          if (excluirLancamento(lancamento.id)) aoFechar()
+        })
+      }
+    >
+      <Opcoes
+        rotulo="Tipo de lançamento"
+        opcoes={TIPOS.map((tipo) => ({ valor: tipo, nome: NOMES_TIPO[tipo] }))}
+        valor={form.tipo}
+        aoEscolher={mudarTipo}
+      />
+      {EXPLICACOES[form.tipo] && (
+        <Typography variant="body2" color="textSecondary">
+          {EXPLICACOES[form.tipo]}
+        </Typography>
+      )}
+      <div>
+        <CampoDestaque
+          autoFocus
+          dinheiro
+          rotulo="Valor em reais"
+          valor={form.valor}
+          erro={erros.valor}
+          aoMudar={(novo) => mudar({ valor: novo })}
+        />
+        <CampoDestaque
+          menor
+          rotulo={PERGUNTAS[form.tipo]}
+          valor={form.nome}
+          erro={erros.nome}
+          aoMudar={(nome) => mudar({ nome })}
+        />
+      </div>
+      <Etiquetas
+        aberta={aberta}
+        aoAbrir={setAberta}
+        itens={[
+          {
+            id: 'categoria',
+            icone: <IconeCategorias />,
+            texto: form.categoria || 'Categoria',
+            marcada: form.categoria !== '',
+            erro: erros.categoria,
+            painel: (
+              <Opcoes
+                rotulo="Categoria"
+                opcoes={categoriasDe(form.tipo).map((categoria) => ({ valor: categoria, nome: categoria }))}
+                valor={form.categoria}
+                aoEscolher={(categoria) => {
+                  mudar({ categoria })
+                  setAberta(null)
+                }}
+              />
+            ),
+          },
+          {
+            id: 'data',
+            icone: <IconeCalendario />,
+            texto: nomeDoDia(form.data, hoje),
+            marcada: true,
+            erro: erros.data,
+            painel: (
+              <Calendario
+                valor={form.data}
+                maximo={hoje}
+                atalhos={[
+                  { nome: 'Hoje', dia: hoje },
+                  { nome: 'Ontem', dia: somarDias(hoje, -1) },
+                ]}
+                aoEscolher={(data) => {
+                  mudar({ data })
+                  setAberta(null)
+                }}
+              />
+            ),
+          },
+          {
+            id: 'mensal',
+            icone: <IconeRepetir />,
+            texto: ehFixo ? 'Usar também nos próximos meses' : 'Repetir todo mês',
+            marcada: mensal,
+            aoAlternar: () => setMensal(!mensal),
+          },
+          {
+            id: 'observacao',
+            icone: <IconeNotas />,
+            texto: 'Observação',
+            marcada: form.observacao.trim() !== '',
+            painel: (
+              <TextField
+                autoFocus
+                fullWidth
+                size="small"
+                label="Observação"
+                value={form.observacao}
+                error={Boolean(erros.observacao)}
+                helperText={erros.observacao}
+                onChange={(e) => mudar({ observacao: e.target.value })}
+              />
+            ),
+          },
+        ]}
+      />
+      {caixaDepois !== null && !mensal && (
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 1,
+            px: 1.5,
+            py: 1.25,
+            borderRadius: '12px',
+            bgcolor: 'action.hover',
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          <Typography variant="body2" color="textSecondary">
+            Em caixa depois
+          </Typography>
+          <Typography component="div" sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+            {reais(caixaAtual)}
+            <IconeMover fontSize="small" sx={{ color: 'text.secondary' }} />
+            <strong>{reais(caixaDepois)}</strong>
+          </Typography>
+        </Box>
+      )}
+    </Janela>
   )
 }

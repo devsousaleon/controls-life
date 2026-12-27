@@ -16,6 +16,13 @@ export const NOMES_TIPO: Record<TipoLancamento, string> = {
   resgate: 'Resgate',
 }
 
+export const ACOES_TIPO: Record<TipoLancamento, string> = {
+  gasto: 'Lançar gasto',
+  ganho: 'Lançar ganho',
+  investimento: 'Lançar investimento',
+  resgate: 'Lançar resgate',
+}
+
 export const PERGUNTAS: Record<TipoLancamento, string> = {
   gasto: 'Com o que você gastou?',
   ganho: 'De onde veio?',

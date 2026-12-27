@@ -1,6 +1,9 @@
-import { useState, type FormEvent } from 'react'
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField, Typography } from '@mui/material'
-import { diaValido } from '../../../../compartilhado/funcionalidades/tempo'
+import { useState } from 'react'
+import { Typography } from '@mui/material'
+import { Calendario } from '../../../../compartilhado/design/janela/Calendario'
+import { Janela } from '../../../../compartilhado/design/janela/Janela'
+import { nomeDoDia, somarDias } from '../../../../compartilhado/funcionalidades/tempo'
+import { useAgora } from '../../../../compartilhado/funcionalidades/useAgora'
 import { repete, type Ocorrencia } from '../../dominio/agenda'
 import { moverTarefa } from '../../funcionalidades/acoes'
 
@@ -12,47 +15,33 @@ interface Props {
 }
 
 export function MoverDialog({ ocorrencia, sugestao, aoFechar }: Props) {
+  const hoje = useAgora().dia
   const [dia, setDia] = useState(sugestao)
-  const [erro, setErro] = useState(false)
-
-  function enviar(evento: FormEvent) {
-    evento.preventDefault()
-    if (!diaValido(dia)) setErro(true)
-    else if (dia === ocorrencia.data || moverTarefa(ocorrencia, dia)) aoFechar()
-  }
 
   return (
-    <Dialog open onClose={aoFechar} fullWidth maxWidth="xs">
-      <form onSubmit={enviar} noValidate>
-        <DialogTitle>Mover {ocorrencia.tarefa.nome}</DialogTitle>
-        <DialogContent sx={{ display: 'grid', gap: 2 }}>
-          <TextField
-            autoFocus
-            type="date"
-            label="Novo dia"
-            sx={{ mt: 1 }}
-            value={dia}
-            error={erro}
-            helperText={erro && 'Informe uma data válida.'}
-            onChange={(e) => {
-              setDia(e.target.value)
-              setErro(false)
-            }}
-            slotProps={{ inputLabel: { shrink: true } }}
-          />
-          {repete(ocorrencia.tarefa) && (
-            <Typography variant="body2" color="textSecondary">
-              Só esta vez muda de dia. A repetição continua igual.
-            </Typography>
-          )}
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          <Button onClick={aoFechar}>Cancelar</Button>
-          <Button type="submit" variant="contained">
-            Mover
-          </Button>
-        </DialogActions>
-      </form>
-    </Dialog>
+    <Janela
+      titulo={`Mover ${ocorrencia.tarefa.nome}`}
+      acao="Mover"
+      nota={`Para: ${nomeDoDia(dia, hoje)}`}
+      aoFechar={aoFechar}
+      aoEnviar={() => {
+        if (dia === ocorrencia.data || moverTarefa(ocorrencia, dia)) aoFechar()
+      }}
+    >
+      <Calendario
+        valor={dia}
+        atalhos={[
+          { nome: 'Hoje', dia: hoje },
+          { nome: 'Amanhã', dia: somarDias(hoje, 1) },
+          { nome: 'Em uma semana', dia: somarDias(hoje, 7) },
+        ]}
+        aoEscolher={setDia}
+      />
+      {repete(ocorrencia.tarefa) && (
+        <Typography variant="body2" color="textSecondary">
+          Só esta vez muda de dia. A repetição continua igual.
+        </Typography>
+      )}
+    </Janela>
   )
 }

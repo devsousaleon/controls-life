@@ -30,7 +30,7 @@ controls-life/
     │   ├── navegacao/           lista de módulos e módulo ativo
     │   └── recuperacao/         aviso e cópia de dados que não puderam ser lidos
     ├── compartilhado/           usado por mais de um módulo
-    │   ├── design/
+    │   ├── design/              peças comuns; janela/ tem a janela, as etiquetas, o calendário e o horário
     │   ├── funcionalidades/
     │   └── infraestrutura/
     └── modulos/                 uma pasta por opção do combo

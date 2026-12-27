@@ -1,7 +1,7 @@
 import { dataDaChave, formatarHorario, somarDias } from '../../../compartilhado/funcionalidades/tempo'
 import { progresso, repete, type Momento, type Ocorrencia } from '../dominio/agenda'
 import type { LembreteTarefa } from '../dominio/lembretes'
-import type { CorCategoria, Tarefa } from '../dominio/tipos'
+import type { CamposTarefa, CorCategoria, Tarefa } from '../dominio/tipos'
 
 /** Cores das categorias, legíveis como marca nos temas claro e escuro. */
 export const CORES: Record<CorCategoria, { nome: string; valor: string }> = {
@@ -45,7 +45,7 @@ const diaCurto = (chave: string) =>
   dataDaChave(chave).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' })
 
 /** Ex.: "Seg, Qua, até 30 de jan. de 2027". Vazio se a tarefa acontece uma vez. */
-export function textoDaRepeticao(tarefa: Tarefa): string {
+export function textoDaRepeticao(tarefa: CamposTarefa): string {
   if (!repete(tarefa)) return ''
   const { cadencia, diasSemana, ate } = tarefa
   let texto: string

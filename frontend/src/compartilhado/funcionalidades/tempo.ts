@@ -71,3 +71,35 @@ export function diasDoCalendario(mes: string): string[] {
   }
   return dias
 }
+
+/** Aceita "7", "730", "7:30" e "7h30". O que não for um horário volta como foi digitado. */
+export function interpretarHorario(texto: string): string {
+  const limpo = texto.trim().toLowerCase()
+  const partes = /^(\d{1,2})(?:[:h.](\d{2})?)?$/.exec(limpo) ?? /^(\d{1,2})(\d{2})$/.exec(limpo)
+  if (!partes) return texto.trim()
+  const horario = `${partes[1]!.padStart(2, '0')}:${partes[2] ?? '00'}`
+  return lerHorario(horario) === null ? texto.trim() : horario
+}
+
+/** Lê "27/12/2026" ou "27/12/26" como chave do dia. */
+export function interpretarDia(texto: string): string | null {
+  const partes = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})$/.exec(texto.trim())
+  if (!partes) return null
+  const [, dia = '', mes = '', ano = ''] = partes
+  const chave = `${ano.length === 2 ? `20${ano}` : ano}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`
+  return diaValido(chave) ? chave : null
+}
+
+/** Ex.: "Hoje", "Amanhã" ou "Seg, 28 de dez". Mostra o ano quando não é o atual. */
+export function nomeDoDia(chave: string, hoje: string): string {
+  if (chave === hoje) return 'Hoje'
+  if (chave === somarDias(hoje, 1)) return 'Amanhã'
+  if (chave === somarDias(hoje, -1)) return 'Ontem'
+  const outroAno = chave.slice(0, 4) !== hoje.slice(0, 4)
+  return formatarData(dataDaChave(chave), {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: outroAno ? 'numeric' : undefined,
+  }).replaceAll('.', '')
+}

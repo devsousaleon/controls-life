@@ -1,17 +1,9 @@
-import { useState, type FormEvent } from 'react'
-import {
-  Alert,
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Switch,
-  TextField,
-  Typography,
-} from '@mui/material'
+import { useState } from 'react'
+import { Alert, Box, Switch, Typography } from '@mui/material'
 import { CampoData } from '../../../../compartilhado/design/CampoData'
+import { CampoBloco } from '../../../../compartilhado/design/janela/CampoBloco'
+import { CampoHorario } from '../../../../compartilhado/design/janela/CampoHorario'
+import { Janela } from '../../../../compartilhado/design/janela/Janela'
 import {
   dataDaChave,
   formatarDuracao,
@@ -24,6 +16,7 @@ import { usePonto } from '../../funcionalidades/usePonto'
 import { validarJornada, type FormularioPlano } from '../../validacao/validarJornada'
 
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
+const COLUNAS = 'minmax(6.75rem, 1.6fr) repeat(3, minmax(0, 1fr))'
 /** A semana começa na segunda. */
 const ORDEM = [1, 2, 3, 4, 5, 6, 0]
 const CAMPOS = [
@@ -56,85 +49,90 @@ export function JornadaDialog({ hoje, aoFechar }: { hoje: string; aoFechar: () =
     setErro(null)
   }
 
-  function enviar(evento: FormEvent) {
-    evento.preventDefault()
+  function enviar() {
     if (!resultado.ok) setErro(resultado.erro)
     else if (salvarJornada(resultado.jornada)) aoFechar()
   }
 
   return (
-    <Dialog open onClose={aoFechar} fullWidth maxWidth="sm">
-      <form onSubmit={enviar} noValidate>
-        <DialogTitle>Minha jornada</DialogTitle>
-        <DialogContent sx={{ display: 'grid', gap: 1.5 }}>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, pt: 1 }}>
-            <CampoData label="Vale a partir de" valor={desde} aoMudar={setDesde} />
-            <Typography variant="body2" color="textSecondary" sx={{ flex: '1 1 14rem' }}>
-              Os dias anteriores mantêm a jornada e o saldo que tinham.
-            </Typography>
-          </Box>
-          {ORDEM.map((dia) => {
-            const plano = planos[dia]!
-            return (
-              <Box
-                key={dia}
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: { xs: 'repeat(3, minmax(0, 1fr))', sm: '10rem repeat(3, minmax(0, 1fr))' },
-                  alignItems: 'center',
-                  gap: 1,
-                  minHeight: 44,
-                }}
-              >
-                <Box component="label" sx={{ display: 'flex', alignItems: 'center', gridColumn: { xs: '1 / -1', sm: 'auto' } }}>
-                  <Switch checked={plano.ativo} onChange={(_, ativo) => mudar(dia, { ativo })} />
-                  {DIAS[dia]}
-                </Box>
-                {plano.ativo ? (
-                  CAMPOS.map(({ id, nome, horario }) => (
-                    <TextField
+    <Janela
+      titulo="Minha jornada"
+      largura="sm"
+      acao="Salvar jornada"
+      nota={
+        resultado.ok && (
+          <>
+            Por semana: <strong>{formatarDuracao(minutosDaSemana(resultado.jornada.semana))}</strong>
+          </>
+        )
+      }
+      aoFechar={aoFechar}
+      aoEnviar={enviar}
+    >
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, pt: 1 }}>
+        <CampoData label="Vale a partir de" valor={desde} aoMudar={setDesde} />
+        <Typography variant="body2" color="textSecondary" sx={{ flex: '1 1 14rem' }}>
+          Os dias anteriores mantêm a jornada e o saldo que tinham.
+        </Typography>
+      </Box>
+      <Box sx={{ display: 'grid', gap: 0.75 }}>
+        <Box aria-hidden sx={{ display: 'grid', gridTemplateColumns: COLUNAS, gap: 0.75, color: 'text.secondary', fontSize: '0.8125rem' }}>
+          <span />
+          {CAMPOS.map(({ id, nome }) => (
+            <Box key={id} component="span" sx={{ pl: 1 }}>
+              {nome}
+            </Box>
+          ))}
+        </Box>
+        {ORDEM.map((dia) => {
+          const plano = planos[dia]!
+          return (
+            <Box key={dia} sx={{ display: 'grid', gridTemplateColumns: COLUNAS, alignItems: 'center', gap: 0.75, minHeight: 40 }}>
+              <Box component="label" sx={{ display: 'flex', alignItems: 'center', ml: -1 }}>
+                <Switch size="small" sx={{ mx: 0.5 }} checked={plano.ativo} onChange={(_, ativo) => mudar(dia, { ativo })} />
+                {DIAS[dia]}
+              </Box>
+              {plano.ativo ? (
+                CAMPOS.map(({ id, nome, horario }) => {
+                  const campo = {
+                    semRotulo: true,
+                    rotulo: nome,
+                    nome: `${nome}, ${DIAS[dia]!.toLowerCase()}`,
+                    valor: plano[id],
+                  }
+                  return horario ? (
+                    <CampoHorario key={id} {...campo} aoMudar={(valor) => mudar(dia, { [id]: valor })} />
+                  ) : (
+                    <CampoBloco
                       key={id}
-                      type={horario ? 'time' : 'text'}
-                      size="small"
-                      label={nome}
-                      value={plano[id]}
-                      onChange={(e) => mudar(dia, { [id]: e.target.value })}
-                      slotProps={{
-                        inputLabel: { shrink: true },
-                        htmlInput: { 'aria-label': `${nome}, ${DIAS[dia]!.toLowerCase()}` },
+                      {...campo}
+                      entrada={{
+                        onFocus: (e) => e.target.select(),
+                        onChange: (e) => mudar(dia, { [id]: e.target.value }),
                       }}
                     />
-                  ))
-                ) : (
-                  <Typography color="textSecondary">Folga</Typography>
-                )}
-              </Box>
-            )
-          })}
-          <Typography variant="body2" color="textSecondary">
-            Em um dia sem almoço, use 0h.
-          </Typography>
-          {resultado.ok && (
-            <Typography sx={{ fontWeight: 600 }}>
-              Total por semana: {formatarDuracao(minutosDaSemana(resultado.jornada.semana))}
-            </Typography>
-          )}
-          {jornadas.length > 1 && (
-            <Typography variant="body2" color="textSecondary">
-              Jornadas salvas:{' '}
-              {jornadas.map((j) => `${emTexto(j.desde)}, ${formatarDuracao(minutosDaSemana(j.semana))}`).join(' · ')}.
-              Salvar substitui as que começam a partir da data escolhida.
-            </Typography>
-          )}
-          {erro && <Alert severity="error">{erro}</Alert>}
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          <Button onClick={aoFechar}>Cancelar</Button>
-          <Button type="submit" variant="contained">
-            Salvar
-          </Button>
-        </DialogActions>
-      </form>
-    </Dialog>
+                  )
+                })
+              ) : (
+                <Typography color="textSecondary" sx={{ pl: 1 }}>
+                  Folga
+                </Typography>
+              )}
+            </Box>
+          )
+        })}
+      </Box>
+      <Typography variant="body2" color="textSecondary">
+        Em um dia sem almoço, use 0h.
+      </Typography>
+      {jornadas.length > 1 && (
+        <Typography variant="body2" color="textSecondary">
+          Jornadas salvas:{' '}
+          {jornadas.map((j) => `${emTexto(j.desde)}, ${formatarDuracao(minutosDaSemana(j.semana))}`).join(' · ')}. Salvar
+          substitui as que começam a partir da data escolhida.
+        </Typography>
+      )}
+      {erro && <Alert severity="error">{erro}</Alert>}
+    </Janela>
   )
 }

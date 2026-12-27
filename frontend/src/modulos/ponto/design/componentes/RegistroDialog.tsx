@@ -1,21 +1,26 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { Box, IconButton, TextField, Typography } from '@mui/material'
 import {
-  Box,
-  Button,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControlLabel,
-  IconButton,
-  Switch,
-  TextField,
-  Typography,
-} from '@mui/material'
-import { CampoData } from '../../../../compartilhado/design/CampoData'
-import { IconeLixeira } from '../../../../compartilhado/design/icones'
-import { formatarDuracao, formatarHorario, somarDias } from '../../../../compartilhado/funcionalidades/tempo'
+  IconeCafe,
+  IconeCalendario,
+  IconeLixeira,
+  IconeLua,
+  IconeNotas,
+  IconePeriodo,
+} from '../../../../compartilhado/design/icones'
+import { Calendario } from '../../../../compartilhado/design/janela/Calendario'
+import { CampoHorario } from '../../../../compartilhado/design/janela/CampoHorario'
+import { Etiquetas } from '../../../../compartilhado/design/janela/Etiquetas'
+import { Janela } from '../../../../compartilhado/design/janela/Janela'
+import { Opcoes } from '../../../../compartilhado/design/janela/Opcoes'
+import {
+  dataDaChave,
+  formatarData,
+  formatarDuracao,
+  formatarHorario,
+  nomeDoDia,
+  somarDias,
+} from '../../../../compartilhado/funcionalidades/tempo'
 import { useAgora } from '../../../../compartilhado/funcionalidades/useAgora'
 import { minutosTrabalhados } from '../../dominio/jornada'
 import { ETAPAS, TIPOS_DE_DIA, type DiaDePonto, type Etapa } from '../../dominio/tipos'
@@ -23,6 +28,10 @@ import { salvarDia, salvarPeriodo } from '../../funcionalidades/acoes'
 import { NOMES, NOMES_DOS_TIPOS } from '../../funcionalidades/textos'
 import { usePonto } from '../../funcionalidades/usePonto'
 import { validarDia, type ErrosDia, type FormularioDia } from '../../validacao/validarDia'
+import { LinhaDoDia } from './LinhaDoDia'
+
+/** Nomes que cabem nos blocos. O nome completo vai para leitores de tela e para os erros. */
+const CURTOS: Record<Etapa, string> = { entrada: 'Entrada', almoco: 'Almoço', volta: 'Volta', saida: 'Saída' }
 
 /** Limite de um período marcado de uma vez. */
 const MAXIMO_DE_DIAS = 366
@@ -58,6 +67,7 @@ export function RegistroDialog({ dataInicial, escolherData = false, aoFechar }: 
   const [form, setForm] = useState(() => preencher(dataInicial, dias[dataInicial]))
   const [ate, setAte] = useState(dataInicial)
   const [erros, setErros] = useState<ErrosDia>({})
+  const [aberta, setAberta] = useState<string | null>(null)
   const { data, tipo, horarios, pausas, viraNoite } = form
 
   const resultado = validarDia(form, agora, dias[data])
@@ -80,8 +90,7 @@ export function RegistroDialog({ dataInicial, escolherData = false, aoFechar }: 
   const mudarPausa = (indice: number, mudanca: Partial<FormularioDia['pausas'][number]>) =>
     mudar({ pausas: pausas.map((p, i) => (i === indice ? { ...p, ...mudanca } : p)) })
 
-  function enviar(evento: FormEvent) {
-    evento.preventDefault()
+  function enviar() {
     if (!resultado.ok) {
       setErros(resultado.erros)
       return
@@ -97,148 +106,182 @@ export function RegistroDialog({ dataInicial, escolherData = false, aoFechar }: 
     } else if (salvarPeriodo(data, ate, resultado.dia)) aoFechar()
   }
 
+  const mensagens = [
+    ...ETAPAS.flatMap((etapa) => (erros[etapa] ? [`${NOMES[etapa]}: ${erros[etapa]}`] : [])),
+    ...(erros.pausas ? [erros.pausas] : []),
+  ]
+
   return (
-    <Dialog open onClose={aoFechar} fullWidth maxWidth="xs">
-      <form onSubmit={enviar} noValidate>
-        <DialogTitle>{dias[data] ? 'Corrigir dia' : 'Informar dia'}</DialogTitle>
-        <DialogContent sx={{ display: 'grid', gap: 2 }}>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, pt: 1 }}>
-            {escolherData ? (
-              <CampoData label="Dia" valor={data} aoMudar={mudarData} />
-            ) : (
-              <TextField
-                type="date"
-                size="small"
-                label="Dia"
-                value={data}
-                disabled
-                slotProps={{ inputLabel: { shrink: true } }}
-              />
-            )}
-            {permitePeriodo && <CampoData label="Até" valor={ate} aoMudar={setAte} />}
-          </Box>
-          {erros.data && (
-            <Typography role="alert" variant="body2" color="error">
-              {erros.data}
-            </Typography>
-          )}
-          <Box role="group" aria-label="Tipo do dia" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-            {TIPOS_DE_DIA.map((t) => (
-              <Chip
-                key={t}
-                label={NOMES_DOS_TIPOS[t]}
-                color={t === tipo ? 'primary' : 'default'}
-                variant={t === tipo ? 'filled' : 'outlined'}
-                aria-pressed={t === tipo}
-                onClick={() => mudar({ tipo: t })}
+    <Janela
+      titulo={dias[data] ? 'Corrigir dia' : 'Informar dia'}
+      acao={permitePeriodo && ate > data ? 'Salvar período' : 'Salvar dia'}
+      nota={
+        resultado.ok && resultado.dia.saida !== undefined && (
+          <>
+            Total: <strong>{formatarDuracao(minutosTrabalhados(resultado.dia))}</strong>
+          </>
+        )
+      }
+      aoFechar={aoFechar}
+      aoEnviar={enviar}
+      aoExcluir={
+        dias[data] &&
+        (() => {
+          if (salvarDia(data, null)) aoFechar()
+        })
+      }
+    >
+      <Typography variant="h1" component="p" sx={{ fontSize: '1.375rem' }}>
+        {formatarData(dataDaChave(data), { weekday: 'long', day: 'numeric', month: 'long' })}
+      </Typography>
+      <Opcoes
+        rotulo="Tipo do dia"
+        opcoes={TIPOS_DE_DIA.map((t) => ({ valor: t, nome: NOMES_DOS_TIPOS[t] }))}
+        valor={tipo}
+        aoEscolher={(novo) => mudar({ tipo: novo })}
+      />
+      {tipo !== 'trabalho' && (
+        <Typography variant="body2" color="textSecondary">
+          {tipo === 'falta'
+            ? 'A meta do dia é descontada do seu saldo.'
+            : 'Não desconta do saldo. Preencha os horários só se você trabalhou.'}
+        </Typography>
+      )}
+      {tipo !== 'falta' && (
+        <Box sx={{ display: 'grid', gap: 1 }}>
+          {resultado.ok && <LinhaDoDia dia={resultado.dia} />}
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, minmax(0, 1fr))' }, gap: 1 }}>
+            {ETAPAS.map((etapa) => (
+              <CampoHorario
+                key={etapa}
+                rotulo={CURTOS[etapa]}
+                nome={NOMES[etapa]}
+                valor={horarios[etapa]}
+                erro={Boolean(erros[etapa])}
+                aoMudar={(valor) => mudarHorario(etapa, valor)}
               />
             ))}
           </Box>
-          {tipo === 'falta' ? (
-            <Typography color="textSecondary">A meta do dia é descontada do seu saldo.</Typography>
-          ) : (
-            <>
-              {tipo !== 'trabalho' && (
-                <Typography color="textSecondary">
-                  Não desconta do saldo. Preencha os horários só se você trabalhou.
-                </Typography>
-              )}
-              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-                {ETAPAS.map((etapa) => (
-                  <TextField
-                    key={etapa}
-                    type="time"
-                    label={NOMES[etapa]}
-                    value={horarios[etapa]}
-                    error={Boolean(erros[etapa])}
-                    helperText={erros[etapa]}
-                    onChange={(e) => mudarHorario(etapa, e.target.value)}
-                    slotProps={{ inputLabel: { shrink: true } }}
-                  />
-                ))}
-                {pausas.map((pausa, i) => (
-                  <Box
-                    key={i}
-                    sx={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 1, alignItems: 'center' }}
-                  >
-                    <TextField
-                      type="time"
-                      size="small"
-                      label="Início da pausa"
-                      value={pausa.inicio}
-                      error={Boolean(erros.pausas)}
-                      onChange={(e) => mudarPausa(i, { inicio: e.target.value })}
-                      slotProps={{ inputLabel: { shrink: true } }}
-                    />
-                    <TextField
-                      type="time"
-                      size="small"
-                      label="Fim da pausa"
-                      value={pausa.fim}
-                      error={Boolean(erros.pausas)}
-                      onChange={(e) => mudarPausa(i, { fim: e.target.value })}
-                      slotProps={{ inputLabel: { shrink: true } }}
-                    />
-                    <IconButton
-                      aria-label={`Remover pausa ${i + 1}`}
-                      onClick={() => mudar({ pausas: pausas.filter((_, j) => j !== i) })}
-                    >
-                      <IconeLixeira />
-                    </IconButton>
-                  </Box>
-                ))}
-              </Box>
-              {erros.pausas && (
-                <Typography role="alert" variant="body2" color="error">
-                  {erros.pausas}
-                </Typography>
-              )}
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-                <FormControlLabel
-                  label="Passa da meia-noite"
-                  control={<Switch checked={viraNoite} onChange={(_, v) => mudar({ viraNoite: v })} />}
-                />
-                <Button onClick={() => mudar({ pausas: [...pausas, { inicio: '', fim: '' }] })}>
-                  Adicionar pausa
-                </Button>
-              </Box>
-              {tipo === 'trabalho' && (
-                <Typography variant="body2" color="textSecondary">
-                  Em um dia sem almoço, deixe a saída para almoço e a volta em branco.
-                </Typography>
-              )}
-            </>
-          )}
-          <TextField
-            label="Observação"
-            value={form.observacao}
-            onChange={(e) => mudar({ observacao: e.target.value })}
-            slotProps={{ htmlInput: { maxLength: 200 } }}
-          />
-          {resultado.ok && resultado.dia.saida !== undefined && (
-            <Typography sx={{ fontWeight: 600 }}>
-              Total: {formatarDuracao(minutosTrabalhados(resultado.dia))}
+          {pausas.map((pausa, i) => (
+            <Box key={i} sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 1, alignItems: 'center' }}>
+              <CampoHorario
+                autoFocus={pausa.inicio === '' && i === pausas.length - 1}
+                rotulo="Início da pausa"
+                valor={pausa.inicio}
+                erro={Boolean(erros.pausas)}
+                aoMudar={(inicio) => mudarPausa(i, { inicio })}
+              />
+              <CampoHorario
+                rotulo="Fim da pausa"
+                valor={pausa.fim}
+                erro={Boolean(erros.pausas)}
+                aoMudar={(fim) => mudarPausa(i, { fim })}
+              />
+              <IconButton
+                aria-label={`Remover pausa ${i + 1}`}
+                onClick={() => mudar({ pausas: pausas.filter((_, j) => j !== i) })}
+              >
+                <IconeLixeira fontSize="small" />
+              </IconButton>
+            </Box>
+          ))}
+          {mensagens.map((mensagem) => (
+            <Typography key={mensagem} role="alert" variant="body2" color="error">
+              {mensagem}
+            </Typography>
+          ))}
+          {tipo === 'trabalho' && (
+            <Typography variant="body2" color="textSecondary">
+              Em um dia sem almoço, deixe Almoço e Volta em branco.
             </Typography>
           )}
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          {dias[data] && (
-            <Button
-              color="error"
-              sx={{ mr: 'auto' }}
-              onClick={() => {
-                if (salvarDia(data, null)) aoFechar()
-              }}
-            >
-              Excluir
-            </Button>
-          )}
-          <Button onClick={aoFechar}>Cancelar</Button>
-          <Button type="submit" variant="contained">
-            Salvar
-          </Button>
-        </DialogActions>
-      </form>
-    </Dialog>
+        </Box>
+      )}
+      {erros.data && (
+        <Typography role="alert" variant="body2" color="error">
+          {erros.data}
+        </Typography>
+      )}
+      <Etiquetas
+        aberta={aberta}
+        aoAbrir={setAberta}
+        itens={[
+          ...(escolherData
+            ? [
+                {
+                  id: 'dia',
+                  icone: <IconeCalendario />,
+                  texto: nomeDoDia(data, agora.dia),
+                  marcada: true,
+                  painel: (
+                    <Calendario
+                      valor={data}
+                      aoEscolher={(dia) => {
+                        mudarData(dia)
+                        setAberta(null)
+                      }}
+                    />
+                  ),
+                },
+              ]
+            : []),
+          ...(permitePeriodo
+            ? [
+                {
+                  id: 'ate',
+                  icone: <IconePeriodo />,
+                  texto: ate > data ? `Até ${nomeDoDia(ate, agora.dia)}` : 'Vários dias',
+                  marcada: ate > data,
+                  painel: (
+                    <Calendario
+                      valor={ate}
+                      minimo={data}
+                      aoEscolher={(dia) => {
+                        setAte(dia)
+                        setErros({})
+                        setAberta(null)
+                      }}
+                    />
+                  ),
+                },
+              ]
+            : []),
+          ...(tipo === 'falta'
+            ? []
+            : [
+                {
+                  id: 'pausa',
+                  icone: <IconeCafe />,
+                  texto: 'Adicionar pausa',
+                  aoAlternar: () => mudar({ pausas: [...pausas, { inicio: '', fim: '' }] }),
+                },
+                {
+                  id: 'noite',
+                  icone: <IconeLua />,
+                  texto: 'Passa da meia-noite',
+                  marcada: viraNoite,
+                  aoAlternar: () => mudar({ viraNoite: !viraNoite }),
+                },
+              ]),
+          {
+            id: 'observacao',
+            icone: <IconeNotas />,
+            texto: 'Observação',
+            marcada: form.observacao.trim() !== '',
+            painel: (
+              <TextField
+                autoFocus
+                fullWidth
+                size="small"
+                label="Observação"
+                value={form.observacao}
+                onChange={(e) => mudar({ observacao: e.target.value })}
+                slotProps={{ htmlInput: { maxLength: 200 } }}
+              />
+            ),
+          },
+        ]}
+      />
+    </Janela>
   )
 }

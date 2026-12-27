@@ -12,25 +12,28 @@ interface Props {
 /** Passos da tarefa. Enter cria o próximo; os que ficarem em branco são ignorados ao salvar. */
 export function CampoSubtarefas({ subtarefas, aoMudar }: Props) {
   const [nova, setNova] = useState<string | null>(null)
+  // Vazia, a lista mostra uma linha pronta para digitar. Ela só passa a existir com texto.
+  const [primeira] = useState(novoId)
+  const linhas = subtarefas.length > 0 ? subtarefas : [{ id: primeira, nome: '' }]
 
   function adicionar() {
     const id = novoId()
     setNova(id)
-    aoMudar([...subtarefas, { id, nome: '' }])
+    aoMudar([...linhas, { id, nome: '' }])
   }
 
   return (
     <Box role="group" aria-label="Subtarefas" sx={{ display: 'grid', gap: 1 }}>
-      {subtarefas.length > 0 && <Typography color="textSecondary">Subtarefas</Typography>}
-      {subtarefas.map(({ id, nome }, i) => (
+      <Typography variant="body2" color="textSecondary">Subtarefas</Typography>
+      {linhas.map(({ id, nome }, i) => (
         <Box key={id} sx={{ display: 'flex', gap: 0.5 }}>
           <TextField
             fullWidth
             size="small"
-            autoFocus={id === nova}
+            autoFocus={id === nova || (id === primeira && nome === '')}
             value={nome}
             onChange={(e) =>
-              aoMudar(subtarefas.map((s) => (s.id === id ? { ...s, nome: e.target.value } : s)))
+              aoMudar(linhas.map((s) => (s.id === id ? { ...s, nome: e.target.value } : s)))
             }
             onKeyDown={(e) => {
               if (e.key !== 'Enter') return

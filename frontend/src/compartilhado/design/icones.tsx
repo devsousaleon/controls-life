@@ -85,3 +85,17 @@ export const IconePular = criarIcone(<path d="M5.5 6v12l8.5-6zM18 6v12" />)
 export const IconeVoltar = criarIcone(<path d="M8.5 5 4.5 9l4 4M5 9h9a5 5 0 0 1 0 10H9" />)
 export const IconeMover = criarIcone(<path d="M4 12h15M13.5 6.5 19 12l-5.5 5.5" />)
 export const IconeSino = criarIcone(<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4" />)
+export const IconeFechar = criarIcone(<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />)
+export const IconeMais = criarIcone(<path d="M12 5.5v13M5.5 12h13" />)
+export const IconeRelogio = criarIcone(
+  <>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7v5l3.2 2" />
+  </>,
+)
+export const IconeRepetir = criarIcone(<path d="M4.5 11.5V10a3 3 0 0 1 3-3h12M16.5 4l3 3-3 3M19.5 12.5V14a3 3 0 0 1-3 3h-12M7.5 20l-3-3 3-3" />)
+export const IconePilha = criarIcone(<path d="M12 4 3.5 8.5 12 13l8.5-4.5zM3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5" />)
+export const IconeLista = criarIcone(<path d="M4 6.5l1.5 1.5L8 5.5M4 13l1.5 1.5L8 12M11.5 7H20M11.5 13.5H20M11.5 19H20M5 19h1.5" />)
+export const IconeNotas = criarIcone(<path d="M6 3.5h12a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19V5A1.5 1.5 0 0 1 6 3.5zM8.5 8.5h7M8.5 12h7M8.5 15.5h4" />)
+export const IconeCafe = criarIcone(<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5v2.5M12.5 3.5v2.5" />)
+export const IconeLua = criarIcone(<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" />)
