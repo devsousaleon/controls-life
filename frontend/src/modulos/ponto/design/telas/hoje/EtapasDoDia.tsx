@@ -1,26 +1,34 @@
 import { Step, StepLabel, Stepper, Typography, useMediaQuery, type Theme } from '@mui/material'
 import { Cartao } from '../../../../../compartilhado/design/Cartao'
-import { formatarHorario } from '../../../../../compartilhado/funcionalidades/tempo'
-import { preverHorarios, proximaEtapa } from '../../../dominio/jornada'
-import { ETAPAS, type DiaDePonto } from '../../../dominio/tipos'
-import { NOMES } from '../../../funcionalidades/textos'
+import { formatarDuracao, formatarHorario } from '../../../../../compartilhado/funcionalidades/tempo'
+import { etapasDoDia, preverHorarios, proximaEtapa, totalDePausas, type Turno } from '../../../dominio/jornada'
+import { NOMES, textoDasPausas } from '../../../funcionalidades/textos'
 
-/** As quatro batidas do dia, com o horário registrado ou previsto. */
-export function EtapasDoDia({ dia }: { dia: DiaDePonto }) {
+/** As batidas do dia, com o horário registrado ou previsto, e as pausas. */
+export function EtapasDoDia({ turno }: { turno: Turno }) {
   const estreita = useMediaQuery((tema: Theme) => tema.breakpoints.down('sm'))
-  const proxima = proximaEtapa(dia)
-  const horarios = preverHorarios(dia)
+  const { dia, plano, minutos } = turno
+  const etapas = etapasDoDia(dia, plano)
+  const proxima = proximaEtapa(dia, plano)
+  const horarios = preverHorarios(dia, plano, minutos)
 
   return (
     <Cartao>
       <Stepper
-        activeStep={proxima ? ETAPAS.indexOf(proxima) : ETAPAS.length}
+        activeStep={proxima ? etapas.indexOf(proxima) : etapas.length}
         orientation={estreita ? 'vertical' : 'horizontal'}
         alternativeLabel={!estreita}
       >
-        {ETAPAS.map((etapa) => {
+        {etapas.map((etapa) => {
           const horario = horarios[etapa]
           const registrado = dia[etapa] !== undefined
+          const situacao = registrado
+            ? dia.manuais?.includes(etapa)
+              ? 'Corrigido à mão'
+              : 'Registrado'
+            : horario === undefined
+              ? 'A registrar'
+              : 'Previsto'
           return (
             <Step key={etapa} completed={registrado}>
               <StepLabel>
@@ -38,13 +46,18 @@ export function EtapasDoDia({ dia }: { dia: DiaDePonto }) {
                   {horario === undefined ? '--:--' : formatarHorario(horario)}
                 </Typography>
                 <Typography component="span" variant="body2" color="textSecondary">
-                  {registrado ? 'Registrado' : horario === undefined ? 'A registrar' : 'Previsto'}
+                  {situacao}
                 </Typography>
               </StepLabel>
             </Step>
           )
         })}
       </Stepper>
+      {dia.pausas && (
+        <Typography color="textSecondary" sx={{ mt: 2, textAlign: { sm: 'center' } }}>
+          Pausas: {textoDasPausas(dia)}, {formatarDuracao(totalDePausas(dia, minutos))} no total
+        </Typography>
+      )}
     </Cartao>
   )
 }

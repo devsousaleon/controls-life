@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { Alert, Box, Button, Typography } from '@mui/material'
 import { IconePasta } from '../../../compartilhado/design/icones'
 import type { Programa } from '../../../compartilhado/infraestrutura/programa'
+import { OpcoesDaBandeja } from './OpcoesDaBandeja'
 
 interface Props {
   local: Programa['local']
@@ -104,6 +105,7 @@ export function PainelConfiguracoes({ local, aoFechar }: Props) {
           </Box>
         </>
       )}
+      <OpcoesDaBandeja />
     </Box>
   )
 }

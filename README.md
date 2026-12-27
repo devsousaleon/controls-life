@@ -20,7 +20,7 @@ npm run desktop
 
 ```
 controls-life/
-├── desktop/                     janela, arquivos dos dados e escolha da pasta (Electron)
+├── desktop/                     janela, bandeja, arquivos dos dados e escolha da pasta (Electron)
 └── frontend/src/
     ├── app/                     início da aplicação
     │   ├── backup/              salva e restaura todos os módulos em JSON
@@ -37,8 +37,8 @@ controls-life/
         ├── financas/            mesma divisão do ponto; telas: mensal/ e anual/
         ├── rotina/              mesma divisão do ponto; telas: dia/, semana/ e mes/
         └── ponto/
-            ├── dominio/         regras puras: jornada, avisos e resumo
-            ├── validacao/       formulário e dados salvos
+            ├── dominio/         regras puras: jornada, avisos, resumo e banco de horas
+            ├── validacao/       formulários e dados salvos
             ├── funcionalidades/ ações do sistema e hooks
             ├── infraestrutura/  save do módulo
             ├── design/          somente interface
@@ -66,6 +66,26 @@ guardado em `<módulo>.corrompido.json`, e o programa avisa e oferece baixar a c
 
 Tema, cor do sistema e valores ocultos são preferências da interface: ficam no `localStorage` e não
 entram no backup.
+
+## Ponto
+
+- **Jornada:** cada dia da semana tem entrada habitual, trabalho e almoço. Uma jornada vale a partir de uma
+  data, então mudar não altera saldos antigos. Saves de antes da jornada configurável mantêm a meta de 8h
+  em todos os dias já registrados.
+- **Previsão:** a saída prevista é a que fecha a meta do dia. Compensa almoço adiantado ou atrasado e pausas.
+- **Tipos de dia:** folga, feriado e férias não têm meta, e o que for trabalhado é hora extra. Atestado não gera
+  saldo negativo nem positivo. Falta desconta a meta. Um dia sem registro não desconta nada.
+- **Pausas:** são descontadas do trabalho. O almoço não é uma pausa.
+- **Virada da noite:** os horários do dia seguinte continuam a conta do dia da entrada (01:00 vira 1500). Um
+  turno aberto continua até 4h depois da saída prevista, e no mínimo até as 3h.
+- **Banco de horas:** saldo inicial + saldos dos dias completos − horas compensadas ou pagas.
+- **Folha em PDF:** `exportarPdf.ts` escreve o arquivo sem biblioteca, em uma página A4.
+
+## Bandeja do Windows
+
+`desktop/segundo-plano.cjs` mantém o programa na bandeja ao fechar a janela, com "Bater ponto" no menu, e
+registra o atalho global Ctrl+Alt+P. Os dois podem ser desligados em **Configurações**, e a escolha fica em
+`segundo-plano.json`, na pasta dos dados. A batida é feita pela interface, que continua carregada.
 
 ## Animações
 

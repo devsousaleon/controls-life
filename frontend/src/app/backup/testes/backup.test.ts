@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { criarDadosDoModulo } from '../../../compartilhado/funcionalidades/dadosDoModulo'
 import { validarDados as validarFinancas } from '../../../modulos/financas/validacao/validarDados'
+import { DADOS_INICIAIS as PONTO_VAZIO } from '../../../modulos/ponto/dominio/tipos'
 import { validarDados as validarPonto } from '../../../modulos/ponto/validacao/validarDados'
 import { validarDados as validarRotina } from '../../../modulos/rotina/validacao/validarDados'
 import { aplicarBackup, gerarBackup } from '../funcionalidades/backup'
@@ -22,8 +23,10 @@ const ROTINA = {
   lembretesEnviados: [],
 }
 const PONTO = {
-  dias: { '2026-12-16': { entrada: 482, almoco: 722 } },
-  preferencias: { naHora: true, antes: false },
+  dias: { '2026-12-16': { entrada: 482, almoco: 722, pausas: [{ inicio: 540, fim: 550 }], manuais: ['almoco'] } },
+  jornadas: PONTO_VAZIO.jornadas,
+  banco: { inicial: -60, compensacoes: [{ id: 'c', data: '2026-12-10', minutos: 120, tipo: 'compensada' }] },
+  preferencias: { naHora: true, antes: false, entrada: true, antecedencia: 10, adiar: 15 },
   adiamento: null,
   avisosEnviados: [],
 }

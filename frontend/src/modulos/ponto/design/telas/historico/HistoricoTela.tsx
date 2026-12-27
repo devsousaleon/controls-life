@@ -10,23 +10,23 @@ import {
   formatarSaldo,
   somarMeses,
 } from '../../../../../compartilhado/funcionalidades/tempo'
-import { useAgora } from '../../../../../compartilhado/funcionalidades/useAgora'
-import { META_DIARIA } from '../../../dominio/jornada'
-import { listarMes, resumir } from '../../../dominio/resumo'
+import { calcularBanco, listarMes, resumir } from '../../../dominio/resumo'
 import { exportarCsv } from '../../../funcionalidades/exportarCsv'
-import { usePonto } from '../../../funcionalidades/usePonto'
+import { exportarPdf } from '../../../funcionalidades/exportarPdf'
+import { useTurno } from '../../../funcionalidades/useTurno'
 import { RegistroDialog } from '../../componentes/RegistroDialog'
+import { BancoHoras } from './BancoHoras'
+import { CalendarioSaldos } from './CalendarioSaldos'
 import { GraficoHoras } from './GraficoHoras'
 import { TabelaRegistros } from './TabelaRegistros'
 
 export default function HistoricoTela({ seletor }: { seletor: ReactNode }) {
-  const agora = useAgora()
-  const { dias } = usePonto()
+  const { agora, dados, turno } = useTurno()
   const mesAtual = agora.dia.slice(0, 7)
   const [mes, setMes] = useState(mesAtual)
   const [editando, setEditando] = useState<{ data: string; novo: boolean } | null>(null)
 
-  const linhas = listarMes(dias, mes, agora)
+  const linhas = listarMes(dados, mes, { dia: turno.data, minutos: turno.minutos })
   const resumo = resumir(linhas)
   const completos =
     resumo.diasCompletos === 1 ? '1 dia completo' : `${resumo.diasCompletos} dias completos`
@@ -39,7 +39,7 @@ export default function HistoricoTela({ seletor }: { seletor: ReactNode }) {
         <>
           <Box sx={{ bgcolor: 'background.paper', borderRadius: 1 }}>
             <Button onClick={() => setMes(somarMeses(mes, -1))}>Mês anterior</Button>
-            <Button disabled={mes >= mesAtual} onClick={() => setMes(somarMeses(mes, 1))}>
+            <Button onClick={() => setMes(somarMeses(mes, 1))}>
               Próximo mês
             </Button>
           </Box>
@@ -59,18 +59,30 @@ export default function HistoricoTela({ seletor }: { seletor: ReactNode }) {
           <Indicador
             nome="Saldo de horas"
             valor={formatarSaldo(resumo.saldo)}
-            detalhe={`Em relação a ${META_DIARIA / 60}h por dia completo`}
+            detalhe="Em relação à sua jornada"
           />
           <Indicador
             nome="Média por dia"
             valor={resumo.media === null ? '--' : formatarDuracao(resumo.media)}
-            detalhe={`Meta de ${META_DIARIA / 60}h`}
+            detalhe="Nos dias completos"
           />
         </Box>
-        {linhas.length > 0 && (
+        <BancoHoras mes={mes} hoje={agora.dia} />
+        <Cartao>
+          <Typography variant="h2" sx={{ mb: 1.5 }}>
+            Calendário
+          </Typography>
+          <CalendarioSaldos
+            mes={mes}
+            hoje={turno.data}
+            linhas={linhas}
+            aoAbrir={(data) => setEditando({ data, novo: false })}
+          />
+        </Cartao>
+        {linhas.some((l) => l.total > 0) && (
           <Cartao>
             <Typography variant="h2">Horas por dia</Typography>
-            <GraficoHoras linhas={linhas} />
+            <GraficoHoras linhas={linhas.filter((l) => l.total > 0)} />
           </Cartao>
         )}
         <Cartao>
@@ -79,7 +91,12 @@ export default function HistoricoTela({ seletor }: { seletor: ReactNode }) {
               Registros
             </Typography>
             {linhas.length > 0 && (
-              <Button onClick={() => exportarCsv(linhas, mes)}>Exportar CSV</Button>
+              <>
+                <Button onClick={() => exportarPdf(linhas, mes, calcularBanco(dados, mes).total)}>
+                  Folha em PDF
+                </Button>
+                <Button onClick={() => exportarCsv(linhas, mes)}>Exportar CSV</Button>
+              </>
             )}
             <Button
               variant="outlined"
@@ -93,7 +110,7 @@ export default function HistoricoTela({ seletor }: { seletor: ReactNode }) {
           {linhas.length > 0 ? (
             <TabelaRegistros
               linhas={linhas}
-              hoje={agora.dia}
+              hoje={turno.data}
               aoCorrigir={(data) => setEditando({ data, novo: false })}
             />
           ) : (

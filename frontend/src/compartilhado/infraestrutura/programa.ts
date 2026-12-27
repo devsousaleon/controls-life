@@ -14,6 +14,25 @@ export interface Programa {
     abrirPasta(): Promise<void>
   }
   focar(): void
+  segundoPlano: {
+    obter(): Promise<OpcoesSegundoPlano>
+    mudar(mudanca: Partial<Pick<OpcoesSegundoPlano, 'bandeja' | 'atalho'>>): Promise<OpcoesSegundoPlano>
+  }
+  ponto: {
+    /** Atualiza o menu da bandeja. Sem `acao`, não há o que bater. */
+    mostrar(ponto: { resumo: string; acao: string | null }): void
+    /** Avisa quando a pessoa bate o ponto pela bandeja ou pelo atalho. Devolve a função que cancela. */
+    aoBater(ouvinte: () => void): () => void
+  }
+}
+
+export interface OpcoesSegundoPlano {
+  /** Fechar a janela deixa o programa na bandeja, com os avisos ativos. */
+  bandeja: boolean
+  /** Atalho global para bater o ponto. */
+  atalho: boolean
+  /** O atalho está ligado, mas outro programa já usa a combinação. */
+  atalhoOcupado: boolean
 }
 
 declare global {

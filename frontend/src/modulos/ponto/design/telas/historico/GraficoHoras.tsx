@@ -1,13 +1,13 @@
 import { BarChart } from '@mui/x-charts/BarChart'
 import { ChartsReferenceLine } from '@mui/x-charts/ChartsReferenceLine'
 import { formatarDuracao } from '../../../../../compartilhado/funcionalidades/tempo'
-import { META_DIARIA } from '../../../dominio/jornada'
 import type { LinhaHistorico } from '../../../dominio/resumo'
 
-const META_HORAS = META_DIARIA / 60
-
 export function GraficoHoras({ linhas }: { linhas: LinhaHistorico[] }) {
-  const maior = Math.max(META_HORAS, ...linhas.map((l) => l.total / 60))
+  // Com metas diferentes no mês, uma linha só não valeria para todos os dias.
+  const metas = new Set(linhas.map((l) => l.meta).filter((meta) => meta > 0))
+  const meta = metas.size === 1 ? [...metas][0]! : null
+  const maior = Math.max((meta ?? 8 * 60) / 60, ...linhas.map((l) => l.total / 60))
 
   return (
     <BarChart
@@ -35,13 +35,15 @@ export function GraficoHoras({ linhas }: { linhas: LinhaHistorico[] }) {
         },
       ]}
     >
-      <ChartsReferenceLine
-        y={META_HORAS}
-        label={`Meta ${META_HORAS}h`}
-        labelAlign="end"
-        lineStyle={{ stroke: 'var(--mui-palette-text-secondary)', strokeDasharray: '6 4', strokeWidth: 1.5 }}
-        labelStyle={{ fill: 'var(--mui-palette-text-secondary)', fontSize: 12 }}
-      />
+      {meta !== null && (
+        <ChartsReferenceLine
+          y={meta / 60}
+          label={`Meta ${formatarDuracao(meta)}`}
+          labelAlign="end"
+          lineStyle={{ stroke: 'var(--mui-palette-text-secondary)', strokeDasharray: '6 4', strokeWidth: 1.5 }}
+          labelStyle={{ fill: 'var(--mui-palette-text-secondary)', fontSize: 12 }}
+        />
+      )}
     </BarChart>
   )
 }

@@ -5,12 +5,12 @@ import { pontoStore } from '../composicao'
 import { baterPonto } from '../funcionalidades/acoes'
 import { ACOES, textoDoAviso } from '../funcionalidades/textos'
 import { useAvisoPonto } from '../funcionalidades/useAvisoPonto'
+import { useBandeja } from '../funcionalidades/useBandeja'
 
-const ADIAR_MINUTOS = 5
-
-/** Avisos do ponto. Ficam ativos em qualquer módulo do sistema. */
+/** Avisos do ponto e ligação com a bandeja. Ficam ativos em qualquer módulo do sistema. */
 export function PontoAvisos() {
-  const { aviso, agora } = useAvisoPonto()
+  const { aviso, agora, turno, preferencias } = useAvisoPonto()
+  useBandeja(turno)
   if (aviso?.tipo !== 'hora') return null
 
   return (
@@ -23,10 +23,10 @@ export function PontoAvisos() {
           </Button>
           <Button
             onClick={() =>
-              tentarSalvar(() => pontoStore.adiarAviso(aviso.chave, agora.minutos + ADIAR_MINUTOS))
+              tentarSalvar(() => pontoStore.adiarAviso(aviso.chave, turno.minutos + preferencias.adiar))
             }
           >
-            Lembrar em {ADIAR_MINUTOS} min
+            Lembrar em {preferencias.adiar} min
           </Button>
         </>
       }
