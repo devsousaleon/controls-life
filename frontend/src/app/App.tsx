@@ -15,6 +15,7 @@ import { RetornoSnackbar } from '../compartilhado/design/RetornoSnackbar'
 import { temas } from './design/temas'
 import { modulos } from './navegacao/modulos'
 import { AvisoCopias } from './recuperacao/design/AvisoCopias'
+import { ligarBotaoVoltar } from './navegacao/botaoVoltar'
 import { useModuloAtivo } from './navegacao/useModuloAtivo'
 
 export function App() {
@@ -27,6 +28,7 @@ export function App() {
   }, [nome])
 
   useEffect(ligarEfeitoClique, [])
+  useEffect(ligarBotaoVoltar, [])
 
   return (
     <ThemeProvider theme={temas[cor]} defaultMode="system">

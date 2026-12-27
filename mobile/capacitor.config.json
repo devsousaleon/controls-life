@@ -1,0 +1,5 @@
+{
+  "appId": "local.controlslife.mobile",
+  "appName": "Controls Life",
+  "webDir": "../frontend/dist"
+}

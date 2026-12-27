@@ -1,4 +1,6 @@
-/** Onde os textos dos saves ficam. No programa, um arquivo por chave; no navegador, o localStorage. */
+import { savesAndroid } from './android'
+
+/** Onde os textos dos saves ficam. No Windows e no Android, um arquivo por chave; no navegador, o localStorage. */
 export interface Armazenamento {
   chaves(): string[]
   /** null só quando a chave não existe. */
@@ -15,7 +17,7 @@ const navegador: Armazenamento = {
   remover: (chave) => localStorage.removeItem(chave),
 }
 
-const atual = () => globalThis.controlsLife?.armazenamento ?? navegador
+const atual = () => globalThis.controlsLife?.armazenamento ?? savesAndroid() ?? navegador
 
 export const armazenamento: Armazenamento = {
   chaves: () => atual().chaves(),

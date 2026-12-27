@@ -12,6 +12,7 @@ import {
   Typography,
 } from '@mui/material'
 import { IconeLixeira, IconeRecuperar, IconeSalvar } from '../../../compartilhado/design/icones'
+import { formatosDoSeletor } from '../../../compartilhado/infraestrutura/android'
 import { ConfirmarLimpeza } from '../../limpeza/design/ConfirmarLimpeza'
 import { modulos } from '../../navegacao/modulos'
 import { lerBackup, restaurarBackup, salvarBackup } from '../funcionalidades/acoes'
@@ -170,7 +171,7 @@ export function PainelBackup({ aoFechar }: { aoFechar: () => void }) {
         explicacao="Finanças, Rotina e Ponto começam do zero."
         aoClicar={() => setApagando(true)}
       />
-      <input ref={entrada} type="file" accept=".json,application/json" onChange={escolher} hidden />
+      <input ref={entrada} type="file" accept={formatosDoSeletor('.json,application/json')} onChange={escolher} hidden />
     </Box>
   )
 }

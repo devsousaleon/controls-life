@@ -22,7 +22,7 @@ export function ConfirmarLimpeza({ aoCancelar, aoApagar }: Props) {
   return (
     <Box sx={{ display: 'grid', gap: 1.5 }}>
       {erro && <Alert severity="error">{erro}</Alert>}
-      <Typography>Apagar todos estes dados deste computador?</Typography>
+      <Typography>Apagar todos estes dados deste aparelho?</Typography>
       <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
         {modulos.map(({ id, nome, dados }) => (
           <li key={id}>

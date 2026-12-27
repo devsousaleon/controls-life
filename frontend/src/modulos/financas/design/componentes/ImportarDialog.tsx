@@ -10,6 +10,7 @@ import {
 } from '@mui/material'
 import { Janela } from '../../../../compartilhado/design/janela/Janela'
 import { dataDaChave } from '../../../../compartilhado/funcionalidades/tempo'
+import { formatosDoSeletor } from '../../../../compartilhado/infraestrutura/android'
 import { formatarReais } from '../../dominio/dinheiro'
 import { efeitoNoCaixa, resumir } from '../../dominio/resumo'
 import type { ItemImportacao, Origem } from '../../dominio/importacao/tipos'
@@ -171,7 +172,7 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
         hidden
         multiple
         type="file"
-        accept={FORMATOS_ACEITOS}
+        accept={formatosDoSeletor(FORMATOS_ACEITOS)}
         onChange={(e) => {
           const arquivos = e.target.files
           adicionar(arquivos)
@@ -183,7 +184,7 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
         <>
           <Typography color="textSecondary">
             Envie faturas do cartão e extratos da conta do Nubank, um ou vários de uma vez. Você
-            revisa tudo antes de importar. Os arquivos são lidos aqui no navegador e não são
+            revisa tudo antes de importar. Os arquivos são lidos neste aparelho e não são
             enviados para lugar nenhum.
           </Typography>
           {avisoDeFalhas}

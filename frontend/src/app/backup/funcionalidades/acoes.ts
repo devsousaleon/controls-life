@@ -1,5 +1,6 @@
 import { chaveDoDia } from '../../../compartilhado/funcionalidades/tempo'
 import { mostrarRetorno } from '../../../compartilhado/funcionalidades/retorno'
+import { ehAndroid } from '../../../compartilhado/infraestrutura/android'
 import { baixarArquivo } from '../../../compartilhado/infraestrutura/baixarArquivo'
 import { modulos } from '../../navegacao/modulos'
 import { validarBackup, type BackupLido, type ResultadoBackup } from '../validacao/validarBackup'
@@ -7,14 +8,19 @@ import { aplicarBackup, gerarBackup } from './backup'
 
 const TAMANHO_MAXIMO = 20 * 1024 * 1024
 
-export function salvarBackup() {
+export async function salvarBackup() {
   const agora = new Date()
-  baixarArquivo(
+  const salvou = await baixarArquivo(
     `controls-life-${chaveDoDia(agora)}.json`,
     gerarBackup(modulos, agora),
     'application/json',
   )
-  mostrarRetorno('Backup gerado. Confira a pasta de downloads.', undefined, true)
+  if (!salvou) return
+  mostrarRetorno(
+    ehAndroid() ? 'Backup salvo.' : 'Backup gerado. Confira a pasta de downloads.',
+    undefined,
+    true,
+  )
 }
 
 export async function lerBackup(arquivo: File): Promise<ResultadoBackup> {

@@ -33,6 +33,28 @@
   margin-inline: 0.5rem 1rem;
 }
 
+/* No celular: marca e ícones na primeira linha, módulo na segunda. */
+@media (max-width: 599px) {
+  .painel {
+    flex: 1;
+    gap: 0.5rem;
+    padding: 0.625rem 0.75rem;
+  }
+
+  .marca {
+    font-size: 1.125rem;
+  }
+
+  .ferramentas {
+    margin-inline: auto 0;
+  }
+
+  .painel > button {
+    order: 1;
+    width: 100%;
+  }
+}
+
 .pagina {
   width: min(100% - 2rem, 71rem);
   margin-inline: auto;

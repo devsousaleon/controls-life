@@ -30,6 +30,8 @@ controls-life-*.json
 
 # Pasta dos dados, caso seja criada dentro do projeto
 ControlsLife/
+# O pacote Java do app Android tem o mesmo nome, e o Windows não diferencia maiúsculas
+!/mobile/android/app/src/**/controlslife/
 
 # Local
 /docs/

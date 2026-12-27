@@ -20,6 +20,7 @@ npm run desktop
 
 ```
 controls-life/
+├── mobile/                      app Android (Capacitor)
 ├── desktop/                     janela, bandeja, arquivos dos dados e escolha da pasta (Electron)
 └── frontend/src/
     ├── app/                     início da aplicação
@@ -80,6 +81,27 @@ entram no backup.
   turno aberto continua até 4h depois da saída prevista, e no mínimo até as 3h.
 - **Banco de horas:** saldo inicial + saldos dos dias completos − horas compensadas ou pagas.
 - **Folha em PDF:** `exportarPdf.ts` escreve o arquivo sem biblioteca, em uma página A4.
+
+## Android
+
+`mobile/` coloca a mesma interface em um app Android, com os três módulos.
+
+```
+npm --prefix mobile install
+npm run build:android
+```
+
+Precisa do JDK (`JAVA_HOME`) e do SDK do Android (`ANDROID_HOME`). O resultado é `dist/ControlsLife.apk`,
+um APK de teste, assinado com a chave de depuração deste computador.
+
+- Os dados ficam em arquivos no espaço privado do app, com os mesmos nomes do Windows. Desinstalar o app
+  apaga tudo, e eles não entram no backup do Google: use o backup do próprio programa.
+- Celular e computador não sincronizam. O backup leva os dados de um para o outro, e restaurar substitui
+  os dados dos módulos.
+- Backup, CSV e PDF abrem a tela do sistema para escolher onde salvar.
+- Os avisos aparecem só com o app aberto na tela. Lembretes agendados ainda não existem.
+- O que muda entre as plataformas fica em `compartilhado/infraestrutura`. A parte nativa está em
+  `ArquivosPlugin.java` e `Saves.java`.
 
 ## Animações
 

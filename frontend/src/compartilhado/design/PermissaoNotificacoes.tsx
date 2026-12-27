@@ -1,11 +1,21 @@
 import { useState } from 'react'
 import { Alert, Button, Typography } from '@mui/material'
+import { ehAndroid } from '../infraestrutura/android'
 import { programa } from '../infraestrutura/programa'
 import { pedirPermissao, permissaoNotificacao } from '../infraestrutura/notificacaoNavegador'
 
 /** Pede a permissão de notificações e explica quando elas não estão disponíveis. */
 export function PermissaoNotificacoes() {
   const [permissao, setPermissao] = useState(permissaoNotificacao)
+
+  // Os lembretes do Android precisam ser agendados no sistema, o que o app ainda não faz.
+  if (ehAndroid()) {
+    return (
+      <Alert severity="info" sx={{ mt: 2 }}>
+        No celular, os avisos aparecem só com o Controls Life aberto na tela.
+      </Alert>
+    )
+  }
 
   return (
     <>

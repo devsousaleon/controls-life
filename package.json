@@ -9,6 +9,7 @@
     "build:ui": "npm --prefix frontend run build",
     "desktop": "npm run build:ui && electron .",
     "build:windows": "npm run build:ui && electron-builder --win nsis --x64",
+    "build:android": "npm run build:ui && npm --prefix mobile run build",
     "test": "node --test \"desktop/testes/*.test.cjs\" && npm --prefix frontend test"
   },
   "devDependencies": {
