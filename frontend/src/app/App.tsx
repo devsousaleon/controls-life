@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { CssBaseline, ThemeProvider } from '@mui/material'
+import { AvisoAtualizacao } from './atualizacao/design/AvisoAtualizacao'
 import { BotaoBackup } from './backup/design/BotaoBackup'
 import { BotaoConfiguracoes } from './configuracoes/design/BotaoConfiguracoes'
 import { BotaoCor } from './design/BotaoCor'
@@ -52,6 +53,7 @@ export function App() {
         <Tela />
       </main>
       <div className="avisos">
+        <AvisoAtualizacao />
         {modulos.map(({ id: chave, Avisos }) => Avisos && <Avisos key={chave} />)}
       </div>
       <RetornoSnackbar />

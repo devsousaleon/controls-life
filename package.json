@@ -1,7 +1,7 @@
 {
   "name": "controls-life-desktop",
   "productName": "Controls Life",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Finanças, rotina e controle de ponto",
   "private": true,
   "main": "desktop/main.cjs",
@@ -27,6 +27,7 @@
     "files": [
       "desktop/*.cjs",
       "desktop/icone.png",
+      "desktop/atualizacao/*.ps1",
       "frontend/dist/**/*",
       "!node_modules"
     ],
@@ -35,6 +36,7 @@
     },
     "nsis": {
       "artifactName": "ControlsLife-Setup.exe",
+      "guid": "ee7076e1-d70f-56b4-9809-dd0ec7e1dbda",
       "oneClick": true,
       "perMachine": false,
       "shortcutName": "Controls Life",
