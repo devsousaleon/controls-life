@@ -1,7 +1,17 @@
-import { formatarHorario } from '../../../compartilhado/funcionalidades/tempo'
-import { progresso, type Momento, type Ocorrencia } from '../dominio/agenda'
+import { dataDaChave, formatarHorario, somarDias } from '../../../compartilhado/funcionalidades/tempo'
+import { progresso, repete, type Momento, type Ocorrencia } from '../dominio/agenda'
 import type { LembreteTarefa } from '../dominio/lembretes'
-import type { Tarefa } from '../dominio/tipos'
+import type { CorCategoria, Tarefa } from '../dominio/tipos'
+
+/** Cores das categorias, legíveis como marca nos temas claro e escuro. */
+export const CORES: Record<CorCategoria, { nome: string; valor: string }> = {
+  verde: { nome: 'Verde', valor: '#2fa274' },
+  azul: { nome: 'Azul', valor: '#4f86e0' },
+  roxo: { nome: 'Roxo', valor: '#9170dc' },
+  rosa: { nome: 'Rosa', valor: '#d65c8f' },
+  laranja: { nome: 'Laranja', valor: '#d9703f' },
+  amarelo: { nome: 'Amarelo', valor: '#c08d1c' },
+}
 
 export const MOMENTOS: Record<Momento, string> = {
   iniciada: 'Em andamento',
@@ -29,6 +39,21 @@ export function horarioDaTarefa({ inicio, fim }: Pick<Tarefa, 'inicio' | 'fim'>)
   return fim === null
     ? formatarHorario(inicio)
     : `${formatarHorario(inicio)} às ${formatarHorario(fim)}`
+}
+
+const diaCurto = (chave: string) =>
+  dataDaChave(chave).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' })
+
+/** Ex.: "Seg, Qua, até 30 de jan. de 2027". Vazio se a tarefa acontece uma vez. */
+export function textoDaRepeticao(tarefa: Tarefa): string {
+  if (!repete(tarefa)) return ''
+  const { cadencia, diasSemana, ate } = tarefa
+  let texto: string
+  if (cadencia?.tipo === 'mensal') texto = `Todo dia ${cadencia.dia}`
+  else if (cadencia) texto = cadencia.dias === 1 ? 'Todos os dias' : `A cada ${cadencia.dias} dias`
+  else if (diasSemana.length === 7) texto = 'Todos os dias'
+  else texto = DIAS_SEMANA.filter(({ dia }) => diasSemana.includes(dia)).map(({ curto }) => curto).join(', ')
+  return ate ? `${texto}, até ${diaCurto(somarDias(ate, -1))}` : texto
 }
 
 export function textoDoProgresso(ocorrencias: Ocorrencia[]): string {

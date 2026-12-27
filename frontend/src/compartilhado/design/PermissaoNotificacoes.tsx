@@ -38,7 +38,7 @@ export function PermissaoNotificacoes() {
       )}
       <Typography variant="body2" color="textSecondary" sx={{ mt: 2 }}>
         {programa()
-          ? 'Os avisos funcionam com o Controls Life aberto, mesmo minimizado.'
+          ? 'Os avisos funcionam com o Controls Life aberto, minimizado ou ao lado do relógio.'
           : 'Os avisos funcionam com o Controls Life aberto em uma aba do navegador.'}
       </Typography>
     </>

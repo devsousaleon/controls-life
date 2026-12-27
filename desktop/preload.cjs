@@ -6,11 +6,12 @@ function saves(acao, ...valores) {
   if (erro) throw new Error(erro)
   return valor
 }
-async function local(acao, valor) {
-  const resposta = await ipcRenderer.invoke('local', acao, valor)
+async function pedir(canal, acao, valor) {
+  const resposta = await ipcRenderer.invoke(canal, acao, valor)
   if (resposta.erro) throw new Error(resposta.erro)
   return resposta.valor
 }
+const local = (acao, valor) => pedir('local', acao, valor)
 
 contextBridge.exposeInMainWorld('controlsLife', {
   armazenamento: {
@@ -25,6 +26,10 @@ contextBridge.exposeInMainWorld('controlsLife', {
     escolher: () => local('escolher'),
     mudar: (pasta) => local('mudar', pasta),
     abrirPasta: () => local('abrirPasta'),
+  },
+  segundoPlano: {
+    obter: () => pedir('segundo-plano', 'obter'),
+    mudar: (mudanca) => pedir('segundo-plano', 'mudar', mudanca),
   },
   focar: () => ipcRenderer.send('focar'),
 })

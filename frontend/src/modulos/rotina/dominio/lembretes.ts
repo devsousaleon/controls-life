@@ -1,9 +1,10 @@
 import { fimEfetivo, tarefasDoDia } from './agenda'
 import type { DadosRotina, Tarefa } from './tipos'
 
-export const ANTECEDENCIA = 10
-export const HORA_RESUMO = 7 * 60
-const FIM_RESUMO = 12 * 60
+/** Tempo mínimo em que um lembrete adiado fica na tela, mesmo depois do fim da tarefa. */
+const PERMANENCIA = 10
+/** Se o programa só for aberto depois disso, o resumo da manhã já não serve. */
+const VALIDADE_RESUMO = 5 * 60
 
 export interface LembreteTarefa {
   /** Muda a cada novo disparo, inclusive depois de adiar. */
@@ -25,12 +26,12 @@ export function lembretesAtivos(
 
   return tarefasDoDia(dados, agora.dia).flatMap<LembreteTarefa>(({ tarefa, data, situacao }) => {
     const { inicio } = tarefa
-    if (inicio === null || situacao) return []
+    if (inicio === null || situacao || !tarefa.lembrar) return []
     const chave = `${data}:${tarefa.id}:${inicio}`
     const base = { chave, tarefa, inicio, data }
 
     if (agora.minutos < inicio) {
-      const perto = agora.minutos >= inicio - ANTECEDENCIA
+      const perto = agora.minutos >= inicio - preferencias.antecedencia
       return preferencias.antes && perto
         ? [{ ...base, id: `${chave}:antes`, tipo: 'antes' }]
         : []
@@ -38,7 +39,7 @@ export function lembretesAtivos(
 
     const disparo = adiamentos[chave] ?? inicio
     // Depois do fim, a tarefa só aparece como atrasada, sem ficar avisando.
-    const limite = Math.max(fimEfetivo(tarefa, inicio), disparo + ANTECEDENCIA)
+    const limite = Math.max(fimEfetivo(tarefa, inicio), disparo + PERMANENCIA)
     return preferencias.naHora && agora.minutos >= disparo && agora.minutos < limite
       ? [{ ...base, id: `${chave}:hora:${disparo}`, tipo: 'hora' }]
       : []
@@ -50,8 +51,9 @@ export function resumoDaManha(
   dados: DadosRotina,
   agora: { dia: string; minutos: number },
 ): { id: string; nomes: string[] } | null {
-  const noHorario = agora.minutos >= HORA_RESUMO && agora.minutos < FIM_RESUMO
-  if (!dados.preferencias.resumo || !noHorario) return null
+  const { resumo, horaResumo } = dados.preferencias
+  const noHorario = agora.minutos >= horaResumo && agora.minutos < horaResumo + VALIDADE_RESUMO
+  if (!resumo || !noHorario) return null
   const nomes = tarefasDoDia(dados, agora.dia)
     .filter((o) => o.situacao === null)
     .map((o) => o.tarefa.nome)

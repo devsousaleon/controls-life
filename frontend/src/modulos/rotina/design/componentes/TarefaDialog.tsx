@@ -8,55 +8,74 @@ import {
   DialogTitle,
   FormControl,
   FormControlLabel,
+  FormHelperText,
   FormLabel,
+  MenuItem,
   Radio,
   RadioGroup,
+  Switch,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
   Typography,
 } from '@mui/material'
 import {
   dataDaChave,
   formatarData,
   formatarHorario,
+  somarDias,
 } from '../../../../compartilhado/funcionalidades/tempo'
-import type { Ocorrencia } from '../../dominio/agenda'
+import { repete, type Ocorrencia } from '../../dominio/agenda'
 import type { Escopo } from '../../dominio/tipos'
 import { criarTarefa, editarTarefa, excluirTarefa } from '../../funcionalidades/acoes'
-import { DIAS_SEMANA } from '../../funcionalidades/textos'
+import { useRotina } from '../../funcionalidades/useRotina'
 import {
   validarTarefa,
   type ErrosTarefa,
   type FormularioTarefa,
 } from '../../validacao/validarTarefa'
-
-const ATALHOS = [
-  { nome: 'Todos os dias', dias: [0, 1, 2, 3, 4, 5, 6] },
-  { nome: 'Dias úteis', dias: [1, 2, 3, 4, 5] },
-]
+import { CampoRepeticao } from './CampoRepeticao'
+import { CampoSubtarefas } from './CampoSubtarefas'
+import { MarcaCategoria } from './MarcaCategoria'
 
 const texto = (minutos: number | null) => (minutos === null ? '' : formatarHorario(minutos))
 
 /** Abre para criar em um dia ou para editar uma tarefa existente. */
-export type AberturaTarefa = { data: string; ocorrencia?: Ocorrencia }
+export type AberturaTarefa = { data: string; ocorrencia?: Ocorrencia; rotinaId?: string }
 
 interface Props extends AberturaTarefa {
   aoFechar: () => void
 }
 
-export function TarefaDialog({ data, ocorrencia, aoFechar }: Props) {
+function preencher({ data, ocorrencia, rotinaId }: AberturaTarefa): FormularioTarefa {
   const tarefa = ocorrencia?.tarefa
-  const repetia = tarefa !== undefined && tarefa.diasSemana.length > 0
-  const [escopo, setEscopo] = useState<Escopo>('diante')
-  const [erros, setErros] = useState<ErrosTarefa>({})
-  const [form, setForm] = useState<FormularioTarefa>({
+  const cadencia = tarefa?.cadencia ?? null
+  return {
     nome: tarefa?.nome ?? '',
     data,
     inicio: texto(tarefa?.inicio ?? null),
     fim: texto(tarefa?.fim ?? null),
+    repetir: cadencia?.tipo ?? (tarefa?.diasSemana.length ? 'semanal' : 'nunca'),
     diasSemana: tarefa?.diasSemana ?? [],
-  })
+    diaDoMes: String(cadencia?.tipo === 'mensal' ? cadencia.dia : Number(data.slice(8))),
+    intervalo: String(cadencia?.tipo === 'intervalo' ? cadencia.dias : 2),
+    ultimoDia: tarefa?.ate ? somarDias(tarefa.ate, -1) : '',
+    categoriaId: tarefa?.categoriaId ?? null,
+    rotinaId: tarefa?.rotinaId ?? rotinaId ?? null,
+    lembrar: tarefa?.lembrar ?? true,
+    notas: tarefa?.notas ?? '',
+    subtarefas: tarefa?.subtarefas ?? [],
+  }
+}
+
+export function TarefaDialog({ aoFechar, ...abertura }: Props) {
+  const { data, ocorrencia } = abertura
+  const tarefa = ocorrencia?.tarefa
+  const repetia = tarefa !== undefined && repete(tarefa)
+  const dados = useRotina()
+  const rotinas = dados.rotinas.filter((r) => !r.removida)
+  const [escopo, setEscopo] = useState<Escopo>('diante')
+  const [erros, setErros] = useState<ErrosTarefa>({})
+  const [form, setForm] = useState(() => preencher(abertura))
+  const soNesteDia = repetia && escopo === 'dia'
 
   function mudar(mudanca: Partial<FormularioTarefa>) {
     setForm((atual) => ({ ...atual, ...mudanca }))
@@ -65,7 +84,8 @@ export function TarefaDialog({ data, ocorrencia, aoFechar }: Props) {
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
-    const resultado = validarTarefa(form)
+    // Só neste dia, a repetição não aparece e não pode impedir de salvar.
+    const resultado = validarTarefa(soNesteDia ? { ...form, repetir: 'nunca' } : form)
     if (!resultado.ok) {
       setErros(resultado.erros)
       return
@@ -76,9 +96,14 @@ export function TarefaDialog({ data, ocorrencia, aoFechar }: Props) {
     if (salvou) aoFechar()
   }
 
+  /** Uma categoria ou rotina removida aparece como nenhuma. */
+  const valorDe = (id: string | null, opcoes: { id: string }[]) =>
+    opcoes.some((o) => o.id === id) ? (id ?? '') : ''
+
   return (
     <Dialog open onClose={aoFechar} fullWidth maxWidth="xs">
-      <form onSubmit={enviar} noValidate>
+      {/* Sem caixa própria, para só o conteúdo rolar e os botões ficarem à vista. */}
+      <form onSubmit={enviar} noValidate style={{ display: 'contents' }}>
         <DialogTitle>{tarefa ? 'Editar tarefa' : 'Nova tarefa'}</DialogTitle>
         <DialogContent sx={{ display: 'grid', gap: 2.5 }}>
           <TextField
@@ -97,7 +122,7 @@ export function TarefaDialog({ data, ocorrencia, aoFechar }: Props) {
           ) : (
             <TextField
               type="date"
-              label={form.diasSemana.length ? 'A partir de' : 'Dia'}
+              label={form.repetir === 'nunca' ? 'Dia' : 'A partir de'}
               value={form.data}
               error={Boolean(erros.data)}
               helperText={erros.data}
@@ -132,39 +157,60 @@ export function TarefaDialog({ data, ocorrencia, aoFechar }: Props) {
               </RadioGroup>
             </FormControl>
           )}
-          {!(repetia && escopo === 'dia') && (
-            <Box>
-              <Typography id="repetir" color="textSecondary" sx={{ mb: 1 }}>
-                Repetir toda semana
-              </Typography>
-              <ToggleButtonGroup
-                fullWidth
-                size="small"
-                color="primary"
-                aria-labelledby="repetir"
-                value={form.diasSemana}
-                onChange={(_, diasSemana: number[]) => mudar({ diasSemana })}
-              >
-                {DIAS_SEMANA.map(({ dia, curto, nome }) => (
-                  <ToggleButton key={dia} value={dia} aria-label={nome} sx={{ px: 0 }}>
-                    {curto}
-                  </ToggleButton>
-                ))}
-              </ToggleButtonGroup>
-              <Box sx={{ mt: 0.5, ml: -0.5 }}>
-                {ATALHOS.map(({ nome, dias }) => (
-                  <Button key={nome} size="small" onClick={() => mudar({ diasSemana: dias })}>
-                    {nome}
-                  </Button>
-                ))}
-                {form.diasSemana.length > 0 && (
-                  <Button size="small" onClick={() => mudar({ diasSemana: [] })}>
-                    Não repetir
-                  </Button>
-                )}
-              </Box>
-            </Box>
-          )}
+          {!soNesteDia && <CampoRepeticao form={form} erros={erros} aoMudar={mudar} />}
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+            <TextField
+              select
+              label="Categoria"
+              value={valorDe(form.categoriaId, dados.categorias)}
+              onChange={(e) => mudar({ categoriaId: e.target.value || null })}
+            >
+              <MenuItem value="">Nenhuma</MenuItem>
+              {dados.categorias.map((categoria) => (
+                <MenuItem key={categoria.id} value={categoria.id}>
+                  <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
+                    <MarcaCategoria categoria={categoria} />
+                    {categoria.nome}
+                  </Box>
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              select
+              label="Rotina"
+              value={valorDe(form.rotinaId, rotinas)}
+              onChange={(e) => mudar({ rotinaId: e.target.value || null })}
+            >
+              <MenuItem value="">Nenhuma</MenuItem>
+              {rotinas.map(({ id, nome }) => (
+                <MenuItem key={id} value={id}>
+                  {nome}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Box>
+          <CampoSubtarefas subtarefas={form.subtarefas} aoMudar={(subtarefas) => mudar({ subtarefas })} />
+          <TextField
+            multiline
+            minRows={2}
+            maxRows={6}
+            label="Notas (opcional)"
+            value={form.notas}
+            error={Boolean(erros.notas)}
+            helperText={erros.notas}
+            onChange={(e) => mudar({ notas: e.target.value })}
+          />
+          <Box>
+            <FormControlLabel
+              label="Lembrar desta tarefa"
+              control={
+                <Switch checked={form.lembrar} onChange={(_, lembrar) => mudar({ lembrar })} />
+              }
+            />
+            {form.lembrar && !form.inicio && (
+              <FormHelperText>O lembrete precisa de um horário de início.</FormHelperText>
+            )}
+          </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
           {tarefa && (

@@ -5,6 +5,7 @@ const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 const locais = require('../local-dos-dados.cjs')
 const { criarSaves } = require('../saves.cjs')
+const { criarSegundoPlano, OCULTO } = require('../segundo-plano.cjs')
 
 const FINANCAS = 'controls-life:financas'
 function cenario(t) {
@@ -123,4 +124,29 @@ test('não move nada com outra janela aberta', (t) => {
   assert(locais.prepararPasta(appFalso(false), appData).segundaJanela)
   conferir(padrao)
   assert(locais.lerConfiguracao(appData).pendente)
+})
+test('segundo plano: lembra a escolha, avisa uma vez e só inicia com o Windows quando instalado', (t) => {
+  const { padrao } = cenario(t)
+  let registrado = null
+  const app = (isPackaged) => ({
+    isPackaged,
+    getLoginItemSettings: () => ({ openAtLogin: Boolean(registrado?.openAtLogin) }),
+    setLoginItemSettings: (v) => { registrado = v },
+  })
+  const dev = criarSegundoPlano(app(false), padrao)
+  assert.deepEqual(dev.obter(), { bandeja: true, iniciar: null })
+  assert.equal(dev.precisaAvisar(), true)
+  assert.equal(dev.precisaAvisar(), false)
+  dev.mudar({ iniciar: true })
+  assert.equal(registrado, null)
+  assert.equal(dev.mudar({ bandeja: false }).bandeja, false)
+
+  const instalado = criarSegundoPlano(app(true), padrao)
+  assert.deepEqual(instalado.obter(), { bandeja: false, iniciar: false })
+  assert.equal(instalado.precisaAvisar(), false)
+  assert.deepEqual(instalado.mudar({ iniciar: true }), { bandeja: false, iniciar: true })
+  assert.deepEqual(registrado, { openAtLogin: true, args: [OCULTO] })
+
+  fs.writeFileSync(join(padrao, 'segundo-plano.json'), '{')
+  assert.equal(criarSegundoPlano(app(false), padrao).obter().bandeja, true)
 })

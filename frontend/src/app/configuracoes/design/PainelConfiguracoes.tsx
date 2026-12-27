@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Alert, Box, Button, Typography } from '@mui/material'
 import { IconePasta } from '../../../compartilhado/design/icones'
+import { SegundoPlano } from '../../../compartilhado/design/SegundoPlano'
 import type { Programa } from '../../../compartilhado/infraestrutura/programa'
 
 interface Props {
@@ -30,7 +31,7 @@ function Caminho({ nome, pasta }: { nome: string; pasta: string }) {
   )
 }
 
-/** Mostra a pasta em que o programa guarda os dados e deixa trocar. */
+/** A pasta em que o programa guarda os dados e como ele se comporta com a janela fechada. */
 export function PainelConfiguracoes({ local, aoFechar }: Props) {
   const [atual, setAtual] = useState<Awaited<ReturnType<Props['local']['obter']>> | null>(null)
   /** Local escolhido e ainda não gravado. Vazio é a pasta padrão. */
@@ -104,6 +105,7 @@ export function PainelConfiguracoes({ local, aoFechar }: Props) {
           </Box>
         </>
       )}
+      <SegundoPlano />
     </Box>
   )
 }

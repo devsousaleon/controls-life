@@ -1,10 +1,11 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, protocol, shell } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, net, Notification, protocol, shell, Tray } = require('electron')
 const { existsSync, mkdirSync, mkdtempSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const { basename, dirname, extname, isAbsolute, join, relative, resolve } = require('node:path')
 const { pathToFileURL } = require('node:url')
 const locais = require('./local-dos-dados.cjs')
 const { criarSaves } = require('./saves.cjs')
+const { criarSegundoPlano, OCULTO } = require('./segundo-plano.cjs')
 
 const NOME = 'Controls Life'
 const ESQUEMA = 'controls-life'
@@ -26,6 +27,9 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 let janela = null
+let bandeja = null
+/** Verdadeiro quando o programa vai mesmo encerrar, e não só esconder a janela. */
+let encerrando = false
 const estado = locais.prepararPasta(app, appData)
 
 if (estado.erro) avisarLocalIndisponivel()
@@ -59,6 +63,7 @@ function avisarLocalIndisponivel() {
 
 function iniciar() {
   const saves = criarSaves(estado.pasta)
+  const segundoPlano = criarSegundoPlano(app, estado.pasta)
   let aviso = estado.falhou
     ? { tipo: 'erro', texto: `${estado.falhou} Seus dados continuam em ${estado.pasta}.` }
     : estado.mudou
@@ -120,7 +125,23 @@ function iniciar() {
     }
   })
 
-  app.on('second-instance', mostrarJanela)
+  ipcMain.handle('segundo-plano', (evento, acao, mudanca) => {
+    try {
+      if (!daInterface(evento) || !['obter', 'mudar'].includes(acao)) throw new Error('Pedido inválido.')
+      const valor = segundoPlano[acao](mudanca)
+      atualizarBandeja(valor.bandeja)
+      return { valor }
+    } catch (erro) {
+      return { erro: erro.message }
+    }
+  })
+
+  app.on('second-instance', (_evento, argumentos) => {
+    if (!argumentos.includes(OCULTO)) mostrarJanela()
+  })
+  app.on('before-quit', () => {
+    encerrando = true
+  })
   app.on('window-all-closed', () => app.quit())
   void app.whenReady().then(() => {
     try {
@@ -133,8 +154,37 @@ function iniciar() {
     }
     Menu.setApplicationMenu(null)
     protocol.handle(ESQUEMA, servirInterface)
-    criarJanela()
+    const { bandeja: usarBandeja } = segundoPlano.obter()
+    atualizarBandeja(usarBandeja)
+    // Sem o ícone ao lado do relógio, uma janela oculta não teria como ser aberta.
+    criarJanela(segundoPlano, bandeja !== null && process.argv.includes(OCULTO))
   })
+}
+
+/** Ícone ao lado do relógio, por onde a janela volta a aparecer e o programa é encerrado. */
+function atualizarBandeja(usar) {
+  if (!usar) {
+    bandeja?.destroy()
+    bandeja = null
+    if (janela && !janela.isVisible()) mostrarJanela()
+    return
+  }
+  if (bandeja) return
+  try {
+    bandeja = new Tray(join(__dirname, 'icone.png'))
+  } catch {
+    // Sem o ícone, fechar a janela encerra o programa, como antes.
+    return
+  }
+  bandeja.setToolTip(NOME)
+  bandeja.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Abrir', click: mostrarJanela },
+      { type: 'separator' },
+      { label: 'Sair', click: () => app.quit() },
+    ]),
+  )
+  bandeja.on('click', mostrarJanela)
 }
 
 async function servirInterface(pedido) {
@@ -154,17 +204,19 @@ async function servirInterface(pedido) {
 
 function mostrarJanela() {
   if (!janela) return
+  if (!janela.isVisible()) janela.show()
   if (janela.isMinimized()) janela.restore()
   janela.focus()
 }
 
-function criarJanela() {
+function criarJanela(segundoPlano, oculta) {
   // Já aparece com a cor do tema: janela oculta é desacelerada pelo Windows e demora mais para abrir.
   janela = new BrowserWindow({
     width: 1280,
     height: 860,
     minWidth: 380,
     minHeight: 520,
+    show: !oculta,
     title: NOME,
     icon: join(__dirname, 'icone.png'),
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#141918' : '#f3f5f4',
@@ -173,7 +225,7 @@ function criarJanela() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      // Os lembretes precisam funcionar com a janela minimizada.
+      // Os lembretes precisam funcionar com a janela minimizada ou fechada para a bandeja.
       backgroundThrottling: false,
     },
   })
@@ -185,6 +237,24 @@ function criarJanela() {
   webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   webContents.on('will-navigate', (evento, url) => {
     if (!url.startsWith(INICIO)) evento.preventDefault()
+  })
+  janela.on('close', (evento) => {
+    if (encerrando || !bandeja) return
+    evento.preventDefault()
+    janela.hide()
+    if (segundoPlano.precisaAvisar() && Notification.isSupported()) {
+      const aviso = new Notification({
+        title: 'O Controls Life continua aberto',
+        body: 'Ele fica ao lado do relógio para os lembretes funcionarem. Em Configurações, você pode mudar isso.',
+        icon: join(__dirname, 'icone.png'),
+      })
+      aviso.on('click', mostrarJanela)
+      aviso.show()
+    }
+  })
+  // O Windows está desligando ou saindo da conta: não segurar a janela.
+  janela.on('session-end', () => {
+    encerrando = true
   })
   janela.on('closed', () => {
     janela = null

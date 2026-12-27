@@ -1,5 +1,12 @@
 import type { Armazenamento } from './armazenamento'
 
+export interface OpcoesSegundoPlano {
+  /** Fechar a janela deixa o programa ao lado do relógio. */
+  bandeja: boolean
+  /** Abrir junto com o Windows. Null quando não está disponível, como em desenvolvimento. */
+  iniciar: boolean | null
+}
+
 /** O que o programa desktop oferece à interface (desktop/preload.cjs). No navegador não existe. */
 export interface Programa {
   armazenamento: Armazenamento
@@ -12,6 +19,11 @@ export interface Programa {
     /** Se mudar, o programa reinicia. */
     mudar(pasta: string): Promise<{ mudou: boolean; pasta: string }>
     abrirPasta(): Promise<void>
+  }
+  segundoPlano: {
+    obter(): Promise<OpcoesSegundoPlano>
+    /** Devolve como as opções ficaram. */
+    mudar(mudanca: Partial<OpcoesSegundoPlano>): Promise<OpcoesSegundoPlano>
   }
   focar(): void
 }
