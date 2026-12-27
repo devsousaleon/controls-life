@@ -1,7 +1,7 @@
 {
   "name": "controls-life-desktop",
   "productName": "Controls Life",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Finanças, rotina e controle de ponto",
   "private": true,
   "main": "desktop/main.cjs",
