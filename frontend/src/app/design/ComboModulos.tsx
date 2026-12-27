@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Box, ButtonBase, Menu, MenuItem, Typography } from '@mui/material'
+import { soLeitorDeTela } from '../../compartilhado/design/soLeitorDeTela'
 import { IconeSetaBaixo } from '../../compartilhado/design/icones'
 import { modulos, type Modulo } from '../navegacao/modulos'
 
@@ -31,6 +32,23 @@ function Logo({ modulo, ativo }: { modulo: Modulo; ativo: boolean }) {
   )
 }
 
+/** O hook é sempre o mesmo para um módulo, e a `key` recria o componente quando o módulo muda. */
+function Contador({ usePendentes }: { usePendentes: () => number }) {
+  const total = usePendentes()
+  if (total === 0) return null
+  return (
+    <Box
+      component="span"
+      sx={{ flex: 'none', px: 1, borderRadius: '10px', fontSize: '0.8125rem', fontWeight: 600, bgcolor: 'primary.main', color: 'primary.contrastText' }}
+    >
+      {total}
+      <Box component="span" sx={soLeitorDeTela}>
+        {total === 1 ? ' pendente hoje' : ' pendentes hoje'}
+      </Box>
+    </Box>
+  )
+}
+
 /** Mostra o módulo aberto e troca para outro. */
 export function ComboModulos({ ativo }: { ativo: Modulo }) {
   const [ancora, setAncora] = useState<HTMLElement | null>(null)
@@ -39,7 +57,6 @@ export function ComboModulos({ ativo }: { ativo: Modulo }) {
   return (
     <>
       <ButtonBase
-        aria-label={`Módulo aberto: ${ativo.nome}. Trocar de módulo`}
         aria-haspopup="menu"
         aria-expanded={aberto}
         onClick={(e) => setAncora(e.currentTarget)}
@@ -56,9 +73,13 @@ export function ComboModulos({ ativo }: { ativo: Modulo }) {
         }}
       >
         <Logo modulo={ativo} ativo />
+        <Box component="span" sx={soLeitorDeTela}>
+          Trocar de módulo. Aberto:{' '}
+        </Box>
         <Typography component="span" sx={{ flex: 1, textAlign: 'left', fontWeight: 650, fontSize: '1.0625rem' }}>
           {ativo.nome}
         </Typography>
+        {ativo.usePendentes && <Contador key={ativo.id} usePendentes={ativo.usePendentes} />}
         <IconeSetaBaixo sx={{ transition: 'transform 160ms', transform: aberto ? 'rotate(180deg)' : 'none' }} />
       </ButtonBase>
       <Menu
@@ -81,7 +102,7 @@ export function ComboModulos({ ativo }: { ativo: Modulo }) {
             sx={{ ...CASCATA, animationDelay: `${80 + ordem * 130}ms`, gap: 1.5, borderRadius: '11px', py: 1, whiteSpace: 'normal' }}
           >
             <Logo modulo={modulo} ativo={modulo.id === ativo.id} />
-            <Box component="span">
+            <Box component="span" sx={{ flex: 1 }}>
               <Typography component="span" sx={{ display: 'block', fontWeight: 600 }}>
                 {modulo.nome}
               </Typography>
@@ -89,6 +110,7 @@ export function ComboModulos({ ativo }: { ativo: Modulo }) {
                 {modulo.descricao}
               </Typography>
             </Box>
+            {modulo.usePendentes && <Contador usePendentes={modulo.usePendentes} />}
           </MenuItem>
         ))}
       </Menu>

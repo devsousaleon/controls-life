@@ -2,7 +2,8 @@ import { Box, ButtonBase, Typography } from '@mui/material'
 import { dataDaChave } from '../../../../../compartilhado/funcionalidades/tempo'
 import type { Agora } from '../../../../../compartilhado/funcionalidades/useAgora'
 import { momentoDa, progresso, type Ocorrencia } from '../../../dominio/agenda'
-import { textoDoProgresso } from '../../../funcionalidades/textos'
+import { CORES, textoDoProgresso } from '../../../funcionalidades/textos'
+import { useRotina } from '../../../funcionalidades/useRotina'
 
 const MAXIMO_VISIVEL = 3
 
@@ -17,6 +18,8 @@ interface Props {
 function Etiqueta({ ocorrencia, agora }: { ocorrencia: Ocorrencia; agora: Agora }) {
   const momento = momentoDa(ocorrencia, agora)
   const emFoco = momento === 'agora' || momento === 'iniciada'
+  const categoria = useRotina().categorias.find((c) => c.id === ocorrencia.tarefa.categoriaId)
+  const cor = categoria ? CORES[categoria.cor].valor : 'var(--mui-palette-primary-main)'
   const encerrada = momento === 'concluida' || momento === 'pulada'
   return (
     <Typography
@@ -30,9 +33,10 @@ function Etiqueta({ ocorrencia, agora }: { ocorrencia: Ocorrencia; agora: Agora 
         borderRadius: '6px',
         fontSize: '0.8125rem',
         color: emFoco ? 'primary.contrastText' : encerrada ? 'text.secondary' : 'text.primary',
+        borderLeft: categoria ? `4px solid ${cor}` : 0,
         bgcolor: emFoco
           ? 'primary.main'
-          : 'color-mix(in srgb, var(--mui-palette-primary-main) 18%, transparent)',
+          : `color-mix(in srgb, ${cor} 18%, transparent)`,
         textDecoration: encerrada ? 'line-through' : 'none',
       }}
     >

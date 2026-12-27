@@ -29,8 +29,8 @@ contextBridge.exposeInMainWorld('controlsLife', {
   },
   focar: () => ipcRenderer.send('focar'),
   segundoPlano: {
-    obter: () => pedir('segundo-plano'),
-    mudar: (mudanca) => pedir('segundo-plano', mudanca),
+    obter: () => pedir('segundo-plano', 'obter'),
+    mudar: (mudanca) => pedir('segundo-plano', 'mudar', mudanca),
   },
   ponto: {
     mostrar: (ponto) => ipcRenderer.send('ponto', ponto),

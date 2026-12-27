@@ -6,7 +6,7 @@ const { basename, dirname, extname, isAbsolute, join, relative, resolve } = requ
 const { pathToFileURL } = require('node:url')
 const locais = require('./local-dos-dados.cjs')
 const { criarSaves } = require('./saves.cjs')
-const { criarSegundoPlano } = require('./segundo-plano.cjs')
+const { criarSegundoPlano, OCULTO } = require('./segundo-plano.cjs')
 
 const NOME = 'Controls Life'
 const ESQUEMA = 'controls-life'
@@ -90,10 +90,10 @@ function iniciar() {
   ipcMain.on('focar', (evento) => daInterface(evento) && mostrarJanela())
 
   ipcMain.on('ponto', (evento, ponto) => daInterface(evento) && segundoPlano.mostrarPonto(ponto))
-  ipcMain.handle('segundo-plano', (evento, mudanca) => {
+  ipcMain.handle('segundo-plano', (evento, acao, mudanca) => {
     try {
-      if (!daInterface(evento)) throw new Error('Pedido inválido.')
-      return { valor: mudanca ? segundoPlano.mudar(mudanca) : segundoPlano.obter() }
+      if (!daInterface(evento) || !['obter', 'mudar'].includes(acao)) throw new Error('Pedido inválido.')
+      return { valor: segundoPlano[acao](mudanca) }
     } catch (erro) {
       return { erro: erro.message }
     }
@@ -141,7 +141,9 @@ function iniciar() {
     }
   })
 
-  app.on('second-instance', mostrarJanela)
+  app.on('second-instance', (_evento, argumentos) => {
+    if (!argumentos.includes(OCULTO)) mostrarJanela()
+  })
   app.on('window-all-closed', () => app.quit())
   void app.whenReady().then(() => {
     try {
@@ -154,8 +156,8 @@ function iniciar() {
     }
     Menu.setApplicationMenu(null)
     protocol.handle(ESQUEMA, servirInterface)
-    criarJanela()
     segundoPlano.aplicar()
+    criarJanela(segundoPlano.podeAbrirOculto() && process.argv.includes(OCULTO))
   })
 }
 
@@ -181,13 +183,14 @@ function mostrarJanela() {
   janela.focus()
 }
 
-function criarJanela() {
+function criarJanela(oculta) {
   // Já aparece com a cor do tema: janela oculta é desacelerada pelo Windows e demora mais para abrir.
   janela = new BrowserWindow({
     width: 1280,
     height: 860,
     minWidth: 380,
     minHeight: 520,
+    show: !oculta,
     title: NOME,
     icon: join(__dirname, 'icone.png'),
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#141918' : '#f3f5f4',
@@ -196,7 +199,7 @@ function criarJanela() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      // Os lembretes precisam funcionar com a janela minimizada.
+      // Os lembretes precisam funcionar com a janela minimizada ou fechada para a bandeja.
       backgroundThrottling: false,
     },
   })

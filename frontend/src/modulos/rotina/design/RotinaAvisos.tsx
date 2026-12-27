@@ -2,15 +2,15 @@ import { Button } from '@mui/material'
 import { CartaoAviso } from '../../../compartilhado/design/CartaoAviso'
 import { tentarSalvar } from '../../../compartilhado/funcionalidades/tentarSalvar'
 import { rotinaStore } from '../composicao'
-import { responderLembrete } from '../funcionalidades/acoes'
+import { responderTarefa } from '../funcionalidades/acoes'
 import { textoDoLembrete } from '../funcionalidades/textos'
 import { useLembretes } from '../funcionalidades/useLembretes'
-
-const ADIAR_MINUTOS = 10
+import { useRotina } from '../funcionalidades/useRotina'
 
 /** Lembretes da rotina. Ficam ativos em qualquer módulo do sistema. */
 export function RotinaAvisos() {
   const { agora, atual } = useLembretes()
+  const { adiar } = useRotina().preferencias
   if (!atual) return null
   const { tarefa, data, chave } = atual
 
@@ -21,20 +21,20 @@ export function RotinaAvisos() {
         <>
           <Button
             variant="contained"
-            onClick={() => responderLembrete(tarefa.id, data, 'iniciada')}
+            onClick={() => responderTarefa(tarefa.id, data, 'iniciada')}
           >
             Iniciar
           </Button>
           <Button
             onClick={() =>
               tentarSalvar(() =>
-                rotinaStore.adiarLembrete(chave, agora.minutos + ADIAR_MINUTOS, agora.dia),
+                rotinaStore.adiarLembrete(chave, agora.minutos + adiar, agora.dia),
               )
             }
           >
-            Adiar {ADIAR_MINUTOS} min
+            Adiar {adiar} min
           </Button>
-          <Button onClick={() => responderLembrete(tarefa.id, data, 'pulada')}>Pular</Button>
+          <Button onClick={() => responderTarefa(tarefa.id, data, 'pulada')}>Pular</Button>
         </>
       }
     />

@@ -1,5 +1,16 @@
 import type { Armazenamento } from './armazenamento'
 
+export interface OpcoesSegundoPlano {
+  /** Fechar a janela deixa o programa ao lado do relógio. */
+  bandeja: boolean
+  /** Abrir junto com o Windows. Null quando não está disponível, como em desenvolvimento. */
+  iniciar: boolean | null
+  /** Atalho global para bater o ponto. */
+  atalho: boolean
+  /** O atalho está ligado, mas outro programa já usa a combinação. */
+  atalhoOcupado: boolean
+}
+
 /** O que o programa desktop oferece à interface (desktop/preload.cjs). No navegador não existe. */
 export interface Programa {
   armazenamento: Armazenamento
@@ -13,26 +24,18 @@ export interface Programa {
     mudar(pasta: string): Promise<{ mudou: boolean; pasta: string }>
     abrirPasta(): Promise<void>
   }
-  focar(): void
   segundoPlano: {
     obter(): Promise<OpcoesSegundoPlano>
-    mudar(mudanca: Partial<Pick<OpcoesSegundoPlano, 'bandeja' | 'atalho'>>): Promise<OpcoesSegundoPlano>
+    /** Devolve como as opções ficaram. */
+    mudar(mudanca: Partial<Omit<OpcoesSegundoPlano, 'atalhoOcupado'>>): Promise<OpcoesSegundoPlano>
   }
+  focar(): void
   ponto: {
     /** Atualiza o menu da bandeja. Sem `acao`, não há o que bater. */
     mostrar(ponto: { resumo: string; acao: string | null }): void
     /** Avisa quando a pessoa bate o ponto pela bandeja ou pelo atalho. Devolve a função que cancela. */
     aoBater(ouvinte: () => void): () => void
   }
-}
-
-export interface OpcoesSegundoPlano {
-  /** Fechar a janela deixa o programa na bandeja, com os avisos ativos. */
-  bandeja: boolean
-  /** Atalho global para bater o ponto. */
-  atalho: boolean
-  /** O atalho está ligado, mas outro programa já usa a combinação. */
-  atalhoOcupado: boolean
 }
 
 declare global {

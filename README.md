@@ -24,7 +24,7 @@ controls-life/
 └── frontend/src/
     ├── app/                     início da aplicação
     │   ├── backup/              salva e restaura todos os módulos em JSON
-    │   ├── configuracoes/       escolha da pasta dos dados
+    │   ├── configuracoes/       escolha da pasta dos dados e segundo plano
     │   ├── limpeza/             apaga os dados de todos os módulos
     │   ├── design/              painel do topo, combo de módulos, temas e cor do sistema
     │   ├── navegacao/           lista de módulos e módulo ativo
@@ -35,7 +35,7 @@ controls-life/
     │   └── infraestrutura/
     └── modulos/                 uma pasta por opção do combo
         ├── financas/            mesma divisão do ponto; telas: mensal/ e anual/
-        ├── rotina/              mesma divisão do ponto; telas: dia/, semana/ e mes/
+        ├── rotina/              mesma divisão do ponto; telas: dia/, semana/, mes/ e constancia/
         └── ponto/
             ├── dominio/         regras puras: jornada, avisos, resumo e banco de horas
             ├── validacao/       formulários e dados salvos
@@ -81,12 +81,6 @@ entram no backup.
 - **Banco de horas:** saldo inicial + saldos dos dias completos − horas compensadas ou pagas.
 - **Folha em PDF:** `exportarPdf.ts` escreve o arquivo sem biblioteca, em uma página A4.
 
-## Bandeja do Windows
-
-`desktop/segundo-plano.cjs` mantém o programa na bandeja ao fechar a janela, com "Bater ponto" no menu, e
-registra o atalho global Ctrl+Alt+P. Os dois podem ser desligados em **Configurações**, e a escolha fica em
-`segundo-plano.json`, na pasta dos dados. A batida é feita pela interface, que continua carregada.
-
 ## Animações
 
 - `compartilhado/design/digitacao.ts` mostra os textos como se fossem digitados ao abrir uma tela. Usa a
@@ -102,6 +96,30 @@ Em Finanças, **Categorias** cria, renomeia e remove as categorias de cada tipo,
 `financas.json`. Renomear atualiza os lançamentos e os fixos; remover passa os dois para "Outros", a
 única que não pode ser mudada. As iniciais estão em `modulos/financas/dominio/tipos.ts` e valem para
 quem ainda não tem categorias salvas.
+
+## Rotina
+
+- **Rotinas** juntam tarefas para ligar e desligar todas de uma vez. Desligar grava uma pausa a partir
+  de hoje: os dias passados, e o que já foi respondido hoje, não mudam. As prontas estão em
+  `modulos/rotina/dominio/rotinas.ts`.
+- Uma tarefa se repete por dias da semana (`diasSemana`) ou por `cadencia` (todo mês ou a cada N dias).
+  `ate` é o primeiro dia em que ela deixa de valer.
+- Mover ou arrastar uma tarefa que se repete muda só aquele dia: ela sai da série e vira avulsa.
+- **Ficou para trás** mostra só tarefas avulsas; as que se repetem já voltam sozinhas.
+- A sequência da **Constância** conta dias com todas as tarefas concluídas. Puladas e dias vazios não
+  interrompem.
+- Os campos novos de `rotina.json` são opcionais na leitura, então saves e backups antigos continuam valendo.
+
+## Segundo plano
+
+Fechar a janela deixa o programa ao lado do relógio, para os lembretes continuarem. **Sair**, no menu do
+ícone, encerra. Em **Configurações** ou em **Rotina > Lembretes** dá para desligar isso e, no programa
+instalado, abrir junto com o Windows. A escolha fica em `segundo-plano.json`, na pasta dos dados, e não
+entra no backup.
+
+O menu do ícone mostra o resumo do dia e bate o ponto, e o atalho global Ctrl+Alt+P faz o mesmo em qualquer
+programa. A batida é feita pela interface, que continua carregada com a janela fechada. Tudo isso está em
+`desktop/segundo-plano.cjs`.
 
 ## Importar do banco
 

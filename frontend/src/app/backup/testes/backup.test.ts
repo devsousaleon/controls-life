@@ -16,9 +16,13 @@ const FINANCAS = {
   categorias: { gasto: ['Pets', 'Outros'], ganho: ['Outros'], investimento: ['Outros'], resgate: ['Outros'] },
 }
 const ROTINA = {
-  tarefas: [{ id: 't', nome: 'Ler', data: '2026-12-16', inicio: 600, fim: null, diasSemana: [1], ate: null, excecoes: [] }],
+  tarefas: [{ id: 't', nome: 'Ler', data: '2026-12-16', inicio: 600, fim: null, diasSemana: [1], ate: '2027-01-01', excecoes: [],
+    cadencia: null, categoriaId: 'c', rotinaId: 'r', lembrar: false, notas: 'Capítulo 2', subtarefas: [{ id: 's', nome: 'Resumo' }] }],
   situacoes: { '2026-12-16': { t: 'concluida' } },
-  preferencias: { naHora: true, antes: false, resumo: true },
+  subtarefasFeitas: { '2026-12-16': { t: ['s'] } },
+  rotinas: [{ id: 'r', nome: 'Noite', pausas: [{ de: '2026-12-20', ate: null }], removida: false }],
+  categorias: [{ id: 'c', nome: 'Lazer', cor: 'rosa' }],
+  preferencias: { naHora: true, antes: false, resumo: true, antecedencia: 15, adiar: 5, horaResumo: 390 },
   adiamentos: {},
   lembretesEnviados: [],
 }
