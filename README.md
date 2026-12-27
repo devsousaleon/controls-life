@@ -23,6 +23,7 @@ controls-life/
 ├── desktop/                     janela, bandeja, dados, escolha da pasta e atualização (Electron)
 └── frontend/src/
     ├── app/                     início da aplicação
+    │   ├── abertura/            tira a tela de abertura quando tudo está pronto
     │   ├── atualizacao/         aviso de versão nova e opções de atualização
     │   ├── backup/              salva e restaura todos os módulos em JSON
     │   ├── configuracoes/       escolha da pasta dos dados e segundo plano
@@ -82,6 +83,12 @@ entram no backup.
 - **Banco de horas:** saldo inicial + saldos dos dias completos − horas compensadas ou pagas.
 - **Folha em PDF:** `exportarPdf.ts` escreve o arquivo sem biblioteca, em uma página A4.
 
+## Tela de abertura
+
+A moeda, o calendário e a digital animados ficam em `frontend/index.html`, para aparecerem antes de a interface
+carregar. `public/abertura.js` aplica o tema e a cor, e `app/abertura/concluirAbertura.ts` tira a tela quando os dados
+foram lidos e a busca por atualização respondeu. Ela dura no mínimo 2 segundos, e a internet segura no máximo 4.
+
 ## Animações
 
 - `compartilhado/design/digitacao.ts` mostra os textos como se fossem digitados ao abrir uma tela. Usa a
@@ -124,8 +131,7 @@ programa. A batida é feita pela interface, que continua carregada com a janela 
 
 ## Atualizações
 
-O programa instalado procura a última Release estável deste repositório alguns segundos depois de abrir e a
-cada 6 horas. Ele baixa o instalador, confere o tamanho e o SHA-256 informados pelo GitHub e instala na
+O programa instalado procura a última Release estável deste repositório ao abrir e a cada 6 horas. Ele baixa o instalador, confere o tamanho e o SHA-256 informados pelo GitHub e instala na
 próxima abertura, ou na hora, em **Atualizar agora**. Em **Configurações** dá para procurar na hora ou
 desligar a busca automática. O repositório é público, então não há token.
 

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { CssBaseline, ThemeProvider } from '@mui/material'
+import { concluirAbertura } from './abertura/concluirAbertura'
 import { AvisoAtualizacao } from './atualizacao/design/AvisoAtualizacao'
 import { BotaoBackup } from './backup/design/BotaoBackup'
 import { BotaoConfiguracoes } from './configuracoes/design/BotaoConfiguracoes'
@@ -27,6 +28,7 @@ export function App() {
     document.title = `${nome} | Controls Life`
   }, [nome])
 
+  useEffect(() => void concluirAbertura(), [])
   useEffect(ligarEfeitoClique, [])
 
   return (

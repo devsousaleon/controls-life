@@ -3,8 +3,12 @@ import { mostrarRetorno } from '../../../compartilhado/funcionalidades/retorno'
 import { programa, type EstadoAtualizacao, type Programa } from '../../../compartilhado/infraestrutura/programa'
 
 let atual: EstadoAtualizacao | null = null
-let ligado = false
+let conferida: Promise<void> | undefined
 const ouvintes = new Set<() => void>()
+
+function obterApi() {
+  return programa()?.atualizacao
+}
 
 function definir(estado: EstadoAtualizacao) {
   if (estado.fase === 'atualizado' && atual?.fase !== 'atualizado') mostrarRetorno(estado.mensagem)
@@ -12,13 +16,30 @@ function definir(estado: EstadoAtualizacao) {
   ouvintes.forEach((ouvinte) => ouvinte())
 }
 
-/** Começa a acompanhar e confirma ao programa que a interface abriu. */
-export function ligarAtualizacao() {
-  const atualizacao = programa()?.atualizacao
-  if (!atualizacao || ligado) return
-  ligado = true
-  atualizacao.aoMudar(definir)
-  atualizacao.pronto().then(definir, () => {})
+/**
+ * Começa a acompanhar e avisa que a interface abriu, o que também inicia a primeira busca. A promessa termina
+ * com a resposta dessa busca; o download, se houver, continua depois. No navegador não há o que esperar.
+ */
+export function ligarAtualizacao(): Promise<void> | undefined {
+  const atualizacao = obterApi()
+  if (!atualizacao) return undefined
+  return (conferida ??= (async () => {
+    atualizacao.aoMudar(definir)
+    try {
+      definir(await atualizacao.pronto())
+    } catch {
+      return
+    }
+    await new Promise<void>((continuar) => {
+      const conferir = () => {
+        if (atual?.fase === 'verificando') return
+        ouvintes.delete(conferir)
+        continuar()
+      }
+      ouvintes.add(conferir)
+      conferir()
+    })
+  })())
 }
 
 function assinar(ouvinte: () => void) {
@@ -32,7 +53,7 @@ function assinar(ouvinte: () => void) {
 export const useAtualizacao = () => useSyncExternalStore(assinar, () => atual)
 
 export async function pedirAtualizacao(acao: (api: Programa['atualizacao']) => Promise<EstadoAtualizacao>) {
-  const atualizacao = programa()?.atualizacao
+  const atualizacao = obterApi()
   if (!atualizacao) return
   try {
     definir(await acao(atualizacao))

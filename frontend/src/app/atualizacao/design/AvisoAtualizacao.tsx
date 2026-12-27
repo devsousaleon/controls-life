@@ -1,14 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Button, Dialog, DialogContent, DialogContentText, DialogTitle, LinearProgress } from '@mui/material'
 import { CartaoAviso } from '../../../compartilhado/design/CartaoAviso'
-import { ligarAtualizacao, pedirAtualizacao, useAtualizacao } from '../funcionalidades/atualizacao'
+import { pedirAtualizacao, useAtualizacao } from '../funcionalidades/atualizacao'
 
 /** Avisa que há uma versão pronta para instalar, ou que a última instalação falhou. */
 export function AvisoAtualizacao() {
   const estado = useAtualizacao()
   const [dispensado, setDispensado] = useState('')
-
-  useEffect(ligarAtualizacao, [])
 
   if (!estado) return null
   if (estado.fase === 'instalando') {
