@@ -14,10 +14,24 @@ import { Janela } from '../../../../compartilhado/design/janela/Janela'
 import { Opcoes } from '../../../../compartilhado/design/janela/Opcoes'
 import { nomeDoDia, somarDias } from '../../../../compartilhado/funcionalidades/tempo'
 import { formatarDecimal, lerDinheiro } from '../../dominio/dinheiro'
-import { efeitoNoCaixa, saldosAtuais } from '../../dominio/resumo'
-import { TIPOS, type Lancamento, type TipoLancamento } from '../../dominio/tipos'
+import { faturaEmAberto, saldosAtuais } from '../../dominio/resumo'
+import {
+  CATEGORIA_RESERVA,
+  PAGAMENTOS,
+  pagamentoValido,
+  TIPOS,
+  type Lancamento,
+  type TipoLancamento,
+} from '../../dominio/tipos'
 import { criarLancamento, editarLancamento, excluirLancamento } from '../../funcionalidades/acoes'
-import { ACOES_TIPO, EXPLICACOES, NOMES_TIPO, PERGUNTAS } from '../../funcionalidades/textos'
+import {
+  ACOES_TIPO,
+  EXPLICACOES,
+  EXPLICACOES_PAGAMENTO,
+  NOMES_PAGAMENTO,
+  NOMES_TIPO,
+  PERGUNTAS,
+} from '../../funcionalidades/textos'
 import { useFinancas } from '../../funcionalidades/useFinancas'
 import { useReais } from '../../funcionalidades/useReais'
 import {
@@ -25,6 +39,9 @@ import {
   type ErrosLancamento,
   type FormularioLancamento,
 } from '../../validacao/validarLancamento'
+
+/** Descrição sugerida para o pagamento da fatura. */
+const NOME_DA_FATURA = 'Fatura do cartão'
 
 interface Props {
   hoje: string
@@ -49,6 +66,7 @@ export function LancamentoDialog({ hoje, dataInicial, lancamento, aoFechar }: Pr
   const [erros, setErros] = useState<ErrosLancamento>({})
   const [form, setForm] = useState<FormularioLancamento>({
     tipo: lancamento?.tipo ?? 'gasto',
+    pagamento: lancamento?.pagamento ?? 'conta',
     nome: lancamento?.nome ?? '',
     valor: lancamento ? formatarDecimal(lancamento.valor) : '',
     categoria: lancamento?.categoria ?? '',
@@ -57,10 +75,27 @@ export function LancamentoDialog({ hoje, dataInicial, lancamento, aoFechar }: Pr
   })
 
   const valor = lerDinheiro(form.valor)
-  const caixaAtual = saldosAtuais(livro).caixa
-  const caixaSemEste =
-    caixaAtual - (lancamento ? efeitoNoCaixa(lancamento) : 0)
-  const caixaDepois = valor ? caixaSemEste + efeitoNoCaixa({ tipo: form.tipo, valor }) : null
+  const pagamento = pagamentoValido(form.tipo, form.pagamento)
+  // Um ganho no cartão é um estorno e só vem da importação; ao criar, a escolha não aparece.
+  const ehEstorno = lancamento?.tipo === 'ganho' && lancamento.pagamento === 'cartao'
+  const escolhePagamento = (tipo: TipoLancamento) => tipo === 'gasto' || (tipo === 'ganho' && ehEstorno)
+
+  /** O que muda no caixa e na fatura ao salvar. */
+  function mudancas() {
+    if (!valor) return []
+    const depois = [
+      ...livro.lancamentos.filter((l) => l.id !== lancamento?.id),
+      { id: '', fixoId: null, ...form, pagamento, valor },
+    ]
+    return [
+      {
+        nome: 'Em caixa depois',
+        de: saldosAtuais(livro).caixa,
+        para: saldosAtuais({ ...livro, lancamentos: depois }).caixa,
+      },
+      { nome: 'Fatura em aberto depois', de: faturaEmAberto(livro.lancamentos), para: faturaEmAberto(depois) },
+    ].filter(({ de, para }) => de !== para)
+  }
 
   function mudar(mudanca: Partial<FormularioLancamento>) {
     setForm((atual) => ({ ...atual, ...mudanca }))
@@ -68,7 +103,15 @@ export function LancamentoDialog({ hoje, dataInicial, lancamento, aoFechar }: Pr
   }
 
   function mudarTipo(tipo: TipoLancamento) {
-    mudar({ tipo, categoria: categoriasDe(tipo).includes(form.categoria) ? form.categoria : '' })
+    const ehFatura = tipo === 'fatura'
+    const mantem = categoriasDe(tipo).includes(form.categoria) && form.tipo !== 'fatura'
+    mudar({
+      tipo,
+      pagamento: escolhePagamento(tipo) ? form.pagamento : 'conta',
+      categoria: ehFatura ? CATEGORIA_RESERVA : mantem ? form.categoria : '',
+      nome: ehFatura ? form.nome || NOME_DA_FATURA : form.nome === NOME_DA_FATURA ? '' : form.nome,
+    })
+    if (ehFatura && aberta === 'categoria') setAberta(null)
   }
 
   function enviar() {
@@ -110,6 +153,21 @@ export function LancamentoDialog({ hoje, dataInicial, lancamento, aoFechar }: Pr
         <Typography variant="body2" color="textSecondary">
           {EXPLICACOES[form.tipo]}
         </Typography>
+      )}
+      {escolhePagamento(form.tipo) && (
+        <Box sx={{ display: 'grid', gap: 0.75 }}>
+          <Opcoes
+            rotulo="Forma de pagamento"
+            opcoes={PAGAMENTOS.map((id) => ({ valor: id, nome: NOMES_PAGAMENTO[id] }))}
+            valor={form.pagamento}
+            aoEscolher={(novo) => mudar({ pagamento: novo })}
+          />
+          {form.tipo === 'gasto' && (
+            <Typography variant="body2" color="textSecondary">
+              {EXPLICACOES_PAGAMENTO[form.pagamento]}
+            </Typography>
+          )}
+        </Box>
       )}
       <div>
         <CampoDestaque
@@ -196,10 +254,11 @@ export function LancamentoDialog({ hoje, dataInicial, lancamento, aoFechar }: Pr
               />
             ),
           },
-        ]}
+        ].filter(({ id }) => id !== 'categoria' || form.tipo !== 'fatura')}
       />
-      {caixaDepois !== null && !mensal && (
+      {!mensal && mudancas().map(({ nome, de, para }) => (
         <Box
+          key={nome}
           sx={{
             display: 'flex',
             flexWrap: 'wrap',
@@ -214,15 +273,15 @@ export function LancamentoDialog({ hoje, dataInicial, lancamento, aoFechar }: Pr
           }}
         >
           <Typography variant="body2" color="textSecondary">
-            Em caixa depois
+            {nome}
           </Typography>
           <Typography component="div" sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-            {reais(caixaAtual)}
+            {reais(de)}
             <IconeMover fontSize="small" sx={{ color: 'text.secondary' }} />
-            <strong>{reais(caixaDepois)}</strong>
+            <strong>{reais(para)}</strong>
           </Typography>
         </Box>
-      )}
+      ))}
     </Janela>
   )
 }

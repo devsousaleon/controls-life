@@ -1,9 +1,9 @@
 import { dataDaChave } from '../../../compartilhado/funcionalidades/tempo'
 import { baixarArquivo } from '../../../compartilhado/infraestrutura/baixarArquivo'
 import { formatarDecimal } from '../dominio/dinheiro'
-import { efeitoNoCaixa } from '../dominio/resumo'
+import { valorComSinal } from '../dominio/resumo'
 import type { Lancamento } from '../dominio/tipos'
-import { NOMES_TIPO } from './textos'
+import { NOMES_PAGAMENTO, NOMES_TIPO } from './textos'
 
 /** Protege textos com separador ou aspas e impede que a planilha os leia como fórmula. */
 function celula(texto: string): string {
@@ -17,10 +17,11 @@ export function gerarCsv(lancamentos: Lancamento[]): string {
     NOMES_TIPO[l.tipo],
     celula(l.nome),
     celula(l.categoria),
-    formatarDecimal(efeitoNoCaixa(l)),
+    formatarDecimal(valorComSinal(l)),
     celula(l.observacao),
+    NOMES_PAGAMENTO[l.pagamento],
   ])
-  return [['Data', 'Tipo', 'Descrição', 'Categoria', 'Valor', 'Observação'], ...linhas]
+  return [['Data', 'Tipo', 'Descrição', 'Categoria', 'Valor', 'Observação', 'Pagamento'], ...linhas]
     .map((colunas) => colunas.join(';'))
     .join('\r\n')
 }

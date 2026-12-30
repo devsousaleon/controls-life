@@ -1,9 +1,19 @@
-export const TIPOS = ['gasto', 'ganho', 'investimento', 'resgate'] as const
+/** "fatura" é o pagamento da fatura do cartão. */
+export const TIPOS = ['gasto', 'ganho', 'investimento', 'resgate', 'fatura'] as const
 export type TipoLancamento = (typeof TIPOS)[number]
+
+/** Conta é Pix, débito ou boleto: mexe no caixa na hora. Cartão vai para a fatura em aberto. */
+export const PAGAMENTOS = ['conta', 'cartao'] as const
+export type Pagamento = (typeof PAGAMENTOS)[number]
+
+/** No cartão só há compras e estornos; o resto sempre passa pela conta. */
+export const pagamentoValido = (tipo: TipoLancamento, pagamento: Pagamento): Pagamento =>
+  tipo === 'gasto' || tipo === 'ganho' ? pagamento : 'conta'
 
 /** O que a pessoa informa. Valores sempre em centavos, para não haver erro de arredondamento. */
 export interface CamposLancamento {
   tipo: TipoLancamento
+  pagamento: Pagamento
   nome: string
   valor: number
   categoria: string
@@ -43,6 +53,9 @@ export interface Livro {
 /** Recebe o que fica sem categoria. Não pode ser removida nem renomeada. */
 export const CATEGORIA_RESERVA = 'Outros'
 
+/** Tipos em que a pessoa escolhe a categoria. O pagamento da fatura não precisa de uma. */
+export const TIPOS_COM_CATEGORIA = TIPOS.filter((tipo) => tipo !== 'fatura')
+
 /** As que já vêm prontas. A pessoa pode mudar todas, menos "Outros". */
 export const CATEGORIAS_INICIAIS: Record<TipoLancamento, string[]> = {
   gasto: [
@@ -52,6 +65,7 @@ export const CATEGORIAS_INICIAIS: Record<TipoLancamento, string[]> = {
   ganho: ['Salário', 'Renda extra', 'Presente', 'Outros'],
   investimento: ['Caixinha', 'Renda fixa', 'Ações', 'Outros'],
   resgate: ['Caixinha', 'Renda fixa', 'Ações', 'Outros'],
+  fatura: ['Outros'],
 }
 
 export const DADOS_INICIAIS: Livro = {

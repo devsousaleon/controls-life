@@ -14,7 +14,15 @@ import {
   type Intervalo,
   type Visao,
 } from '../dominio/periodo'
-import { lancamentosDe, resumir, resumoPorMes, saldosAtuais, SEM_FILTRO, type Filtro } from '../dominio/resumo'
+import {
+  faturaEmAberto,
+  lancamentosDe,
+  resumir,
+  resumoPorMes,
+  saldosAtuais,
+  SEM_FILTRO,
+  type Filtro,
+} from '../dominio/resumo'
 import type { Lancamento } from '../dominio/tipos'
 import { useFinancas, useLancarFixos } from '../funcionalidades/useFinancas'
 import { useReais } from '../funcionalidades/useReais'
@@ -77,9 +85,9 @@ export function FinancasTela() {
   const { ganhos, gastos } = resumir(lancamentos)
   const saldos = saldosAtuais(livro)
   // Com um dia escolhido, as caixas mostram como estava no fim dele.
-  const saldosMostrados = dia
-    ? saldosAtuais({ ...livro, lancamentos: livro.lancamentos.filter((l) => l.data <= dia) })
-    : saldos
+  const ateODia = dia ? livro.lancamentos.filter((l) => l.data <= dia) : livro.lancamentos
+  const saldosMostrados = dia ? saldosAtuais({ ...livro, lancamentos: ateODia }) : saldos
+  const fatura = faturaEmAberto(ateODia)
   const semDados =
     livro.lancamentos.length === 0 && livro.inicial.caixa === 0 && livro.inicial.investido === 0
   const quando = dia && dia !== hoje ? `em ${diaCurto(dia)}` : 'hoje'
@@ -142,6 +150,13 @@ export function FinancasTela() {
     return ganhos > 0
       ? `${Math.round((gastos / ganhos) * 100)}% do que você ganhou ${nomeDoPeriodo}`
       : `Nenhum ganho registrado ${nomeDoPeriodo}`
+  }
+
+  function detalheDaFatura(): string {
+    if (fatura < 0) return 'Crédito a seu favor no cartão'
+    if (fatura === 0) return 'Nenhuma compra no cartão a pagar'
+    // O hífen comum deixaria o sinal numa linha e o valor na outra.
+    return `Caixa após pagar: ${reais(saldosMostrados.caixa - fatura).replace('-', '−')}`
   }
 
   const titulo =
@@ -222,7 +237,11 @@ export function FinancasTela() {
           </Alert>
         )}
         <Box
-          sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1.35fr 1fr 1fr' } }}
+          sx={{
+            display: 'grid',
+            gap: 2.5,
+            gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: '1.35fr 1fr 1fr 1fr' },
+          }}
         >
           <Indicador
             destaque
@@ -236,6 +255,11 @@ export function FinancasTela() {
                 </Button>
               )
             }
+          />
+          <Indicador
+            nome={`Fatura em aberto ${quando}`}
+            valor={reais(Math.abs(fatura))}
+            detalhe={detalheDaFatura()}
           />
           <Indicador
             nome={`Total investido ${quando}`}

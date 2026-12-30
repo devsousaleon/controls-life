@@ -218,7 +218,7 @@ describe('classificação e importação', () => {
     expect(categoriaDoGasto('Fulano')).toBe('Outros')
   })
 
-  it('escolhe tipo, nome curto e desmarca pagamento de fatura', () => {
+  it('escolhe tipo e nome curto, e só o extrato traz o pagamento da fatura', () => {
     const itens = montarItens([
       mov('Transferência enviada pelo Pix - FULANO DE TAL - •••.123', -4000),
       mov('Transferência recebida pelo Pix - EMPRESA LTDA', 250000),
@@ -230,8 +230,9 @@ describe('classificação e importação', () => {
     ], [], HOJE)
     expect(itens.map((i) => [i.campos.tipo, i.campos.categoria, i.incluir])).toEqual([
       ['gasto', 'Outros', true], ['ganho', 'Outros', true], ['investimento', 'Caixinha', true],
-      ['resgate', 'Caixinha', true], ['gasto', 'Outros', false], ['gasto', 'Outros', false], ['ganho', 'Outros', true],
+      ['resgate', 'Caixinha', true], ['fatura', 'Outros', true], ['fatura', 'Outros', false], ['ganho', 'Outros', true],
     ])
+    expect(itens.map((i) => i.campos.pagamento)).toEqual([...Array(6).fill('conta'), 'cartao'])
     expect(itens[0]!.campos.nome).toBe('Pix enviado: FULANO DE TAL')
     expect(itens[0]!.campos.observacao).toContain('Transferência enviada pelo Pix')
     expect(itens.every((i) => i.campos.valor > 0)).toBe(true)
@@ -247,6 +248,18 @@ describe('classificação e importação', () => {
     const segunda = montarItens(movimentos, livro.lancamentos, HOJE)
     expect(segunda.map((i) => [i.incluir, i.aviso])).toEqual([[false, 'Já importado antes.'], [false, 'Já importado antes.']])
     expect(importar(livro, segunda)).toBe(livro)
+  })
+
+  it('importar a fatura de novo passa para o cartão o que estava como conta, sem duplicar', () => {
+    const movimentos = [mov('Uber', -2500, 'cartao'), mov('Padaria', -900, 'cartao')]
+    const novo = importar(DADOS_INICIAIS, montarItens(movimentos, [], HOJE))
+    // Como ficou salvo antes de existir a forma de pagamento, com o nome mudado pela pessoa.
+    const antigo = { ...novo, lancamentos: novo.lancamentos.map((l) => ({ ...l, pagamento: 'conta' as const, nome: `Meu ${l.nome}` })) }
+    const itens = montarItens(movimentos, antigo.lancamentos, HOJE)
+    expect(itens.every((i) => i.incluir)).toBe(true)
+    const depois = importar(antigo, itens)
+    expect(depois.lancamentos.map((l) => [l.nome, l.pagamento])).toEqual([['Meu Uber', 'cartao'], ['Meu Padaria', 'cartao']])
+    expect(montarItens(movimentos, depois.lancamentos, HOJE).some((i) => i.incluir)).toBe(false)
   })
 
   it('avisa quando já existe lançamento igual feito à mão e quando a data é futura', () => {

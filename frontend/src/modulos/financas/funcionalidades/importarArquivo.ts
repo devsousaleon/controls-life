@@ -63,9 +63,14 @@ export async function lerArquivoDoBanco(
 export function importarItens(itens: ItemImportacao[]): boolean {
   const anterior = financasStore.obter()
   if (!tentarSalvar(() => financasStore.importar(itens))) return false
-  const criados = financasStore.obter().lancamentos.length - anterior.lancamentos.length
+  const { lancamentos } = financasStore.obter()
+  const criados = lancamentos.length - anterior.lancamentos.length
+  // Os que já existiam mantêm a posição na lista.
+  const mudados = anterior.lancamentos.filter((l, i) => l !== lancamentos[i]).length
+  const importados = criados === 1 ? '1 lançamento importado.' : `${criados} lançamentos importados.`
+  const noCartao = mudados === 1 ? '1 passou para o cartão.' : `${mudados} passaram para o cartão.`
   mostrarRetorno(
-    criados === 1 ? '1 lançamento importado.' : `${criados} lançamentos importados.`,
+    [(criados > 0 || mudados === 0) && importados, mudados > 0 && noCartao].filter(Boolean).join(' '),
     () => financasStore.restaurar(anterior),
   )
   return true

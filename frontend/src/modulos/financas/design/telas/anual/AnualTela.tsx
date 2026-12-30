@@ -101,7 +101,7 @@ export default function AnualTela({ ano, lancamentos, mesEscolhido, aoEscolherMe
           )}
           <Destaque
             nome={resumo.sobra < 0 ? 'Saiu do caixa' : 'Sobrou no caixa'}
-            detalhe="Ganhos menos gastos e investimentos"
+            detalhe="Quanto o caixa mudou, com as faturas pagas"
             valor={Math.abs(resumo.sobra)}
           />
         </Cartao>,

@@ -98,6 +98,14 @@ foram lidos e a busca por atualização respondeu. Ela dura no mínimo 2 segundo
   dados já foram gravados quando ele começa.
 - Todas respeitam a opção do sistema de reduzir animações.
 
+## Conta e cartão
+
+- Cada gasto é pago pela **conta** (Pix, débito, boleto), que sai do caixa na hora, ou pelo **cartão**,
+  que vai para a fatura em aberto. Nos dois casos conta como gasto no dia da compra.
+- O tipo **Fatura** registra o pagamento: sai do caixa e abate a fatura, sem contar como gasto.
+- A fatura em aberto é calculada (`faturaEmAberto`, em `dominio/resumo.ts`), nunca gravada. Dados salvos
+  antes dessa separação são lidos como conta.
+
 ## Categorias
 
 Em Finanças, **Categorias** cria, renomeia e remove as categorias de cada tipo, que ficam salvas em
@@ -163,7 +171,9 @@ nenhum arquivo sai do computador. Antes de gravar, a pessoa revisa tipo e catego
   a mesma data, valor e sentido (entrada ou saída) de um lançamento existente vêm desmarcados.
 - Vários arquivos podem ser importados juntos. São lidos um por vez, e cada um é comparado com
   os anteriores do lote: a mesma transação em dois arquivos vem desmarcada no segundo.
-- Pagamento de fatura vem desmarcado nos dois lados: os gastos do cartão entram pela fatura.
+- Os itens da fatura entram como **Cartão** e os do extrato como **Conta**. O pagamento da fatura vem
+  marcado no extrato e desmarcado na fatura, para não contar duas vezes.
+- Importar de novo uma fatura antiga passa para o cartão as compras que estavam salvas como conta.
 - CSV e OFX são mais precisos que PDF. Para outro banco, adicione um leitor que devolva `Leitura`.
 
 ## Regras da arquitetura

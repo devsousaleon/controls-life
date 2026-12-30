@@ -12,7 +12,7 @@ import { CampoBloco } from '../../../../compartilhado/design/janela/CampoBloco'
 import { Janela } from '../../../../compartilhado/design/janela/Janela'
 import { Opcoes } from '../../../../compartilhado/design/janela/Opcoes'
 import { usoDasCategorias } from '../../dominio/categorias'
-import { CATEGORIA_RESERVA, TIPOS, type TipoLancamento } from '../../dominio/tipos'
+import { CATEGORIA_RESERVA, TIPOS_COM_CATEGORIA, type TipoLancamento } from '../../dominio/tipos'
 import { criarCategoria, removerCategoria, renomearCategoria } from '../../funcionalidades/acoes'
 import { NOMES_TIPO } from '../../funcionalidades/textos'
 import { useFinancas } from '../../funcionalidades/useFinancas'
@@ -52,7 +52,7 @@ export function CategoriasDialog({ aoFechar }: { aoFechar: () => void }) {
     <Janela titulo="Categorias" aoFechar={aoFechar}>
       <Opcoes
         rotulo="Tipo das categorias"
-        opcoes={TIPOS.map((t) => ({ valor: t, nome: NOMES_TIPO[t] }))}
+        opcoes={TIPOS_COM_CATEGORIA.map((t) => ({ valor: t, nome: NOMES_TIPO[t] }))}
         valor={tipo}
         aoEscolher={(novo) => {
           setTipo(novo)

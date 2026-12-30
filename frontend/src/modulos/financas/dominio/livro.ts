@@ -1,6 +1,14 @@
 import { somarMeses } from '../../../compartilhado/funcionalidades/tempo'
 import { saldosAtuais } from './resumo'
-import type { CamposLancamento, LancamentoFixo, Livro, Saldos } from './tipos'
+import {
+  pagamentoValido,
+  type CamposLancamento,
+  type Lancamento,
+  type LancamentoFixo,
+  type Livro,
+  type Pagamento,
+  type Saldos,
+} from './tipos'
 
 /** Data do lançamento fixo em um mês; dia 31 vira o último dia dos meses mais curtos. */
 export function dataNoMes(mes: string, dia: number): string {
@@ -100,17 +108,27 @@ export function ajustarSaldos(livro: Livro, informado: Saldos): Livro {
   }
 }
 
+/** Compra ou estorno salvo como conta que, pelo arquivo do banco, é do cartão. */
+export const passaParaCartao = (salvo: Lancamento, pagamento: Pagamento) =>
+  pagamento === 'cartao' && salvo.pagamento === 'conta' && pagamentoValido(salvo.tipo, 'cartao') === 'cartao'
+
 /**
  * Acrescenta lançamentos importados de arquivos do banco. Um id que já existe, ou que se repete
- * entre os arquivos, é a mesma transação e entra uma vez só.
+ * entre os arquivos, é a mesma transação e entra uma vez só. A única mudança no que já existe é
+ * passar para o cartão o que foi importado antes de haver essa separação.
  */
 export function importar(livro: Livro, itens: { id: string; campos: CamposLancamento }[]): Livro {
-  const vistos = new Set(livro.lancamentos.map((l) => l.id))
+  const salvos = new Map(livro.lancamentos.map((l) => [l.id, l]))
+  const vistos = new Set<string>()
   const novos: Livro['lancamentos'] = []
+  const mudados = new Map<string, Lancamento>()
   for (const { id, campos } of itens) {
     if (vistos.has(id)) continue
     vistos.add(id)
-    novos.push({ ...campos, id, fixoId: null })
+    const salvo = salvos.get(id)
+    if (!salvo) novos.push({ ...campos, id, fixoId: null })
+    else if (passaParaCartao(salvo, campos.pagamento)) mudados.set(id, { ...salvo, ...campos })
   }
-  return novos.length ? { ...livro, lancamentos: [...livro.lancamentos, ...novos] } : livro
+  if (!novos.length && !mudados.size) return livro
+  return { ...livro, lancamentos: [...livro.lancamentos.map((l) => mudados.get(l.id) ?? l), ...novos] }
 }

@@ -1,7 +1,7 @@
-import type { CamposLancamento } from '../tipos'
+import type { CamposLancamento, Pagamento } from '../tipos'
 
 /** De onde veio o movimento: extrato da conta ou fatura do cartão. */
-export type Origem = 'conta' | 'cartao'
+export type Origem = Pagamento
 
 /** Uma linha lida do arquivo do banco, antes de virar lançamento. */
 export interface Movimento {

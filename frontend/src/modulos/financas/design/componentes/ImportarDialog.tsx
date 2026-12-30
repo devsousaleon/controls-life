@@ -11,9 +11,9 @@ import {
 import { Janela } from '../../../../compartilhado/design/janela/Janela'
 import { dataDaChave } from '../../../../compartilhado/funcionalidades/tempo'
 import { formatarReais } from '../../dominio/dinheiro'
-import { efeitoNoCaixa, resumir } from '../../dominio/resumo'
+import { resumir, valorComSinal } from '../../dominio/resumo'
 import type { ItemImportacao, Origem } from '../../dominio/importacao/tipos'
-import { TIPOS, type TipoLancamento } from '../../dominio/tipos'
+import { pagamentoValido, TIPOS, type TipoLancamento } from '../../dominio/tipos'
 import { FORMATOS_ACEITOS, importarItens, lerArquivoDoBanco } from '../../funcionalidades/importarArquivo'
 import { NOMES_TIPO } from '../../funcionalidades/textos'
 import { useFinancas } from '../../funcionalidades/useFinancas'
@@ -112,6 +112,7 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
 
   const escolhidos = lotes.flatMap((l) => l.itens).filter((i) => i.incluir)
   const resumo = resumir(escolhidos.map((i) => i.campos))
+  const faturasPagas = escolhidos.reduce((soma, i) => (i.campos.tipo === 'fatura' ? soma + i.campos.valor : soma), 0)
   const totalEncontrado = lotes.reduce((soma, l) => soma + l.itens.length, 0)
 
   function importar() {
@@ -184,7 +185,8 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
           <Typography color="textSecondary">
             Envie faturas do cartão e extratos da conta do Nubank, um ou vários de uma vez. Você
             revisa tudo antes de importar. Os arquivos são lidos aqui no navegador e não são
-            enviados para lugar nenhum.
+            enviados para lugar nenhum. Compras da fatura ficam no cartão e só saem do caixa
+            quando o extrato trouxer o pagamento, então importe os dois.
           </Typography>
           {avisoDeFalhas}
           <Box
@@ -302,6 +304,7 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
                         campos: {
                           ...i.campos,
                           tipo,
+                          pagamento: pagamentoValido(tipo, lote.origem),
                           categoria: categorias[tipo].includes(i.campos.categoria) ? i.campos.categoria : 'Outros',
                         },
                       }))
@@ -318,6 +321,7 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
             {escolhidos.length} selecionados · Ganhos {formatarReais(resumo.ganhos)} · Gastos{' '}
             {formatarReais(resumo.gastos)}
             {resumo.investido !== 0 && ` · Investido ${formatarReais(resumo.investido)}`}
+            {faturasPagas > 0 && ` · Faturas pagas ${formatarReais(faturasPagas)}`}
           </Typography>
         </>
       )}
@@ -335,7 +339,7 @@ interface PropsLinha {
 
 function LinhaItem({ item, categorias, aoMarcar, aoMudarTipo, aoMudarCategoria }: PropsLinha) {
   const { campos, incluir, aviso } = item
-  const efeito = efeitoNoCaixa(campos)
+  const efeito = valorComSinal(campos)
   const seletor = (nome: string) => ({
     select: true,
     size: 'small' as const,

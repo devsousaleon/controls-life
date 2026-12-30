@@ -3,7 +3,7 @@ import { criarCategoria, removerCategoria, renomearCategoria, usoDasCategorias }
 import { formatarDecimal, lerDinheiro } from '../dominio/dinheiro'
 import { diasDoMes, diaVizinho, intervaloDoMes, lancamentosEntre, moverIntervalo, ultimosDias } from '../dominio/periodo'
 import { adicionar, ajustarSaldos, dataNoMes, editar, encerrarFixo, excluir, lancarFixos } from '../dominio/livro'
-import { filtrarCategoria, filtrarTipo, gastosPorCategoria, lancamentosDe, passaNoFiltro, passaNosFiltros, resumir, SEM_FILTRO, resumoPorMes, saldosAtuais } from '../dominio/resumo'
+import { faturaEmAberto, filtrarCategoria, filtrarTipo, gastosPorCategoria, lancamentosDe, passaNoFiltro, passaNosFiltros, resumir, SEM_FILTRO, resumoPorMes, saldosAtuais } from '../dominio/resumo'
 import { CATEGORIAS_INICIAIS, DADOS_INICIAIS, type CamposLancamento, type Livro, type TipoLancamento } from '../dominio/tipos'
 import { gerarCsv } from '../funcionalidades/exportarCsv'
 import { validarCategoria } from '../validacao/validarCategoria'
@@ -13,7 +13,7 @@ import { validarSaldos } from '../validacao/validarSaldos'
 
 const HOJE = '2026-12-16'
 const campos = (extra: Partial<CamposLancamento> = {}): CamposLancamento => ({
-  tipo: 'gasto', nome: 'Aluguel', valor: 130000, categoria: 'Moradia',
+  tipo: 'gasto', pagamento: 'conta', nome: 'Aluguel', valor: 130000, categoria: 'Moradia',
   data: '2026-12-05', observacao: '', ...extra,
 })
 const somar = (livro: Livro, id: string, extra: Partial<CamposLancamento>, mensal = false, hoje = HOJE) =>
@@ -48,6 +48,52 @@ describe('saldos', () => {
     const ajustado = ajustarSaldos(livro, { caixa: 100000, investido: 960000 })
     expect(saldosAtuais(ajustado)).toEqual({ caixa: 100000, investido: 960000 })
     expect(ajustado.lancamentos).toBe(livro.lancamentos)
+  })
+})
+
+describe('cartão', () => {
+  const inicio: Livro = { ...DADOS_INICIAIS, inicial: { caixa: 20500, investido: 0 } }
+  const compra = somar(inicio, 'c', { pagamento: 'cartao', valor: 20000, data: '2026-12-02' })
+
+  it('a compra vai para a fatura e conta como gasto, sem sair do caixa', () => {
+    expect([saldosAtuais(compra).caixa, faturaEmAberto(compra.lancamentos)]).toEqual([20500, 20000])
+    expect(resumir(compra.lancamentos)).toMatchObject({ gastos: 20000, sobra: 0 })
+  })
+
+  it('pagar a fatura sai do caixa sem contar como gasto de novo', () => {
+    const paga = somar(compra, 'p', { tipo: 'fatura', valor: 20000, data: '2026-12-10' })
+    expect([saldosAtuais(paga).caixa, faturaEmAberto(paga.lancamentos)]).toEqual([500, 0])
+    expect(resumir(paga.lancamentos)).toMatchObject({ gastos: 20000, sobra: -20000 })
+  })
+
+  it('pagamento parcial e estorno abatem a fatura', () => {
+    const parcial = somar(compra, 'p', { tipo: 'fatura', valor: 5000, data: '2026-12-10' })
+    const estorno = somar(parcial, 'e', { tipo: 'ganho', pagamento: 'cartao', valor: 3000, data: '2026-12-11' })
+    expect([saldosAtuais(estorno).caixa, faturaEmAberto(estorno.lancamentos)]).toEqual([15500, 12000])
+  })
+
+  it('pagar compras que não foram registradas não desconta das próximas', () => {
+    const paga = somar(compra, 'p', { tipo: 'fatura', valor: 90000, data: '2026-12-02' })
+    const depois = somar(paga, 'd', { pagamento: 'cartao', valor: 700, data: '2026-12-12' })
+    expect([faturaEmAberto(paga.lancamentos), faturaEmAberto(depois.lancamentos)]).toEqual([0, 700])
+  })
+
+  it('guarda a forma de pagamento, e saves antigos contam como conta', () => {
+    const fixo = somar(inicio, 'f', { pagamento: 'cartao' }, true)
+    expect(validarDados(JSON.parse(JSON.stringify(fixo)))).toEqual(fixo)
+    expect(lancarFixos(fixo, '2027-01-31').lancamentos.map((l) => l.pagamento)).toEqual(['cartao', 'cartao'])
+    const { pagamento: _, ...semPagamento } = compra.lancamentos[0]!
+    const { fatura: __, ...semFatura } = CATEGORIAS_INICIAIS
+    const antigo = validarDados({ ...compra, lancamentos: [semPagamento], categorias: semFatura })!
+    expect([antigo.lancamentos[0]!.pagamento, antigo.categorias]).toEqual(['conta', CATEGORIAS_INICIAIS])
+  })
+
+  it('só gasto e ganho podem ser no cartão', () => {
+    const r = validarLancamento(
+      { tipo: 'investimento', pagamento: 'cartao', nome: 'x', valor: '1', categoria: 'Caixinha', data: HOJE, observacao: '' },
+      HOJE, CATEGORIAS_INICIAIS.investimento,
+    )
+    expect(r.ok && r.campos.pagamento).toBe('conta')
   })
 })
 
@@ -190,7 +236,7 @@ describe('lançamentos fixos', () => {
 })
 
 describe('validação e exportação', () => {
-  const form = { tipo: 'gasto' as const, nome: 'Pão', valor: '5,00', categoria: 'Mercado', data: HOJE, observacao: '' }
+  const form = { tipo: 'gasto' as const, pagamento: 'conta' as const, nome: 'Pão', valor: '5,00', categoria: 'Mercado', data: HOJE, observacao: '' }
   const erros = (extra: object) => {
     const r = validarLancamento({ ...form, ...extra }, HOJE, CATEGORIAS_INICIAIS.gasto)
     return r.ok ? [] : Object.keys(r.erros)
@@ -219,6 +265,6 @@ describe('validação e exportação', () => {
 
   it('protege textos no CSV', () => {
     const livro = somar(DADOS_INICIAIS, 'a', { nome: '=A1;"x"', valor: 5890 })
-    expect(gerarCsv(livro.lancamentos).split('\r\n')[1]).toBe(`05/12/2026;Gasto;"'=A1;""x""";Moradia;-58,90;`)
+    expect(gerarCsv(livro.lancamentos).split('\r\n')[1]).toBe(`05/12/2026;Gasto;"'=A1;""x""";Moradia;-58,90;;Conta`)
   })
 })

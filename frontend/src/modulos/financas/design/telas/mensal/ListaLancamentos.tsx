@@ -3,16 +3,16 @@ import { Box, Button, ButtonBase, Chip, MenuItem, TextField, Typography } from '
 import { Cartao } from '../../../../../compartilhado/design/Cartao'
 import { dataDaChave } from '../../../../../compartilhado/funcionalidades/tempo'
 import {
-  efeitoNoCaixa,
   filtrarCategoria,
   filtrarTipo,
   passaNosFiltros,
+  valorComSinal,
   type Filtro,
   type FiltroTipo,
 } from '../../../dominio/resumo'
 import { TIPOS, type Lancamento, type TipoLancamento } from '../../../dominio/tipos'
 import { exportarCsv } from '../../../funcionalidades/exportarCsv'
-import { NOMES_FILTRO, NOMES_TIPO } from '../../../funcionalidades/textos'
+import { NOMES_FILTRO, NOMES_PAGAMENTO, NOMES_TIPO } from '../../../funcionalidades/textos'
 import { useReais } from '../../../funcionalidades/useReais'
 import { CORES } from '../../cores'
 import { MenuLancamento, type AlvoDoMenu } from './MenuLancamento'
@@ -25,7 +25,11 @@ const COR_TIPO: Record<TipoLancamento, string> = {
   ganho: CORES.ganhos,
   investimento: CORES.investido,
   resgate: CORES.investido,
+  fatura: 'text.disabled',
 }
+
+/** Só o cartão é indicado: a conta é o caso comum. */
+const noCartao = (l: Lancamento) => l.pagamento === 'cartao' && NOMES_PAGAMENTO.cartao
 
 const normalizar = (texto: string) =>
   texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
@@ -56,7 +60,7 @@ export function ListaLancamentos({
   const visiveis = lancamentos.filter(
     (l) =>
       passaNosFiltros(l, filtro) &&
-      normalizar(`${l.nome} ${l.categoria} ${l.observacao}`).includes(procurado),
+      normalizar(`${l.nome} ${l.categoria} ${noCartao(l) || ''} ${l.observacao}`).includes(procurado),
   )
 
   return (
@@ -120,7 +124,7 @@ export function ListaLancamentos({
           )}
           <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
             {visiveis.slice(0, quantos).map((l) => {
-              const efeito = efeitoNoCaixa(l)
+              const efeito = valorComSinal(l)
               return (
                 <Box component="li" key={l.id} sx={{ borderTop: 1, borderColor: 'divider' }}>
                   <ButtonBase
@@ -148,7 +152,8 @@ export function ListaLancamentos({
                       <Typography component="span" variant="body2" color="textSecondary">
                         {[
                           dataDaChave(l.data).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }),
-                          l.categoria,
+                          l.tipo !== 'fatura' && l.categoria,
+                          noCartao(l),
                           l.fixoId && 'Fixo',
                           l.observacao,
                         ]

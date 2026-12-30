@@ -3,6 +3,7 @@ import { ehObjeto } from '../../../compartilhado/funcionalidades/tipos'
 import {
   CATEGORIA_RESERVA,
   CATEGORIAS_INICIAIS,
+  pagamentoValido,
   TIPOS,
   type Lancamento,
   type LancamentoFixo,
@@ -18,7 +19,16 @@ function lerComuns(v: Record<string, unknown>) {
   const { id, tipo, nome, valor, categoria, observacao } = v
   if (!ehTexto(id) || !ehTipo(tipo) || !ehTexto(nome) || !ehTexto(categoria)) return null
   if (!ehInteiro(valor) || valor <= 0) return null
-  return { id, tipo, nome, valor, categoria, observacao: ehTexto(observacao) ? observacao : '' }
+  return {
+    id,
+    tipo,
+    // Saves antigos não têm a forma de pagamento: tudo saía da conta.
+    pagamento: pagamentoValido(tipo, v.pagamento === 'cartao' ? 'cartao' : 'conta'),
+    nome,
+    valor,
+    categoria,
+    observacao: ehTexto(observacao) ? observacao : '',
+  }
 }
 
 function lerLancamento(v: unknown): Lancamento | null {
@@ -43,7 +53,8 @@ function lerCategorias(v: unknown): Livro['categorias'] | null {
   if (!ehObjeto(v)) return null
   const listas: [TipoLancamento, string[]][] = []
   for (const tipo of TIPOS) {
-    const lista = v[tipo]
+    // Saves antigos não têm o tipo fatura.
+    const lista = v[tipo] ?? (tipo === 'fatura' ? CATEGORIAS_INICIAIS.fatura : undefined)
     if (!Array.isArray(lista) || !lista.every(ehTexto)) return null
     listas.push([tipo, [...new Set([...lista.filter((c) => c !== CATEGORIA_RESERVA), CATEGORIA_RESERVA])]])
   }

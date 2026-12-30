@@ -22,6 +22,7 @@ export function LancamentosFixos({ fixos }: { fixos: LancamentoFixo[] }) {
             <Typography sx={{ overflowWrap: 'anywhere' }}>{fixo.nome}</Typography>
             <Typography variant="body2" color="textSecondary">
               {NOMES_TIPO[fixo.tipo]} de {reais(fixo.valor)}, dia {fixo.dia}
+              {fixo.pagamento === 'cartao' && ', no cartão'}
             </Typography>
           </Box>
           <Button aria-label={`Encerrar ${fixo.nome}`} onClick={() => encerrarFixo(fixo.id)}>
