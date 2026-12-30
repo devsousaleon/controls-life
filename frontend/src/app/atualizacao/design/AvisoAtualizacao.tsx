@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button, Dialog, DialogContent, DialogContentText, DialogTitle, LinearProgress } from '@mui/material'
 import { CartaoAviso } from '../../../compartilhado/design/CartaoAviso'
+import { abrirNotasDaNova } from '../../notas/funcionalidades/janelaDeNotas'
 import { pedirAtualizacao, useAtualizacao } from '../funcionalidades/atualizacao'
 
 /** Avisa que há uma versão pronta para instalar, ou que a última instalação falhou. */
@@ -34,6 +35,9 @@ export function AvisoAtualizacao() {
             <Button variant="contained" onClick={() => pedirAtualizacao((api) => api.atualizar())}>
               Atualizar agora
             </Button>
+          )}
+          {pronta && estado.notas && estado.novaVersao && (
+            <Button onClick={() => abrirNotasDaNova(estado.novaVersao ?? '', estado.notas)}>O que muda</Button>
           )}
           <Button onClick={() => setDispensado(aviso)}>{pronta ? 'Depois' : 'Entendi'}</Button>
         </>

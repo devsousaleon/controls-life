@@ -1,5 +1,6 @@
 import { Alert, Box, Button, FormControlLabel, LinearProgress, Switch, Typography } from '@mui/material'
 import type { EstadoAtualizacao } from '../../../compartilhado/infraestrutura/programa'
+import { abrirHistorico, abrirNotasDaNova } from '../../notas/funcionalidades/janelaDeNotas'
 import { pedirAtualizacao, useAtualizacao } from '../funcionalidades/atualizacao'
 
 const mb = (bytes: number) => (bytes / 1048576).toFixed(0)
@@ -15,7 +16,7 @@ const GRAVIDADE: Partial<Record<EstadoAtualizacao['fase'], 'success' | 'info' | 
 }
 
 /** Versão em uso e busca de novas versões no GitHub. No navegador não aparece. */
-export function PainelAtualizacao() {
+export function PainelAtualizacao({ aoFechar }: { aoFechar: () => void }) {
   const estado = useAtualizacao()
   if (!estado) return null
   const { fase, ocupado, instalado } = estado
@@ -53,6 +54,24 @@ export function PainelAtualizacao() {
         )}
         <Button disabled={ocupado} onClick={() => pedirAtualizacao((api) => api.verificar())}>
           {fase === 'verificando' ? 'Procurando…' : 'Procurar agora'}
+        </Button>
+        {temNova && estado.notas && (
+          <Button
+            onClick={() => {
+              aoFechar()
+              abrirNotasDaNova(estado.novaVersao ?? '', estado.notas)
+            }}
+          >
+            O que muda
+          </Button>
+        )}
+        <Button
+          onClick={() => {
+            aoFechar()
+            abrirHistorico()
+          }}
+        >
+          Notas de atualização
         </Button>
         {fase === 'baixando' && <Button onClick={() => pedirAtualizacao((api) => api.cancelar())}>Cancelar</Button>}
       </Box>

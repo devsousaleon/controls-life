@@ -70,6 +70,20 @@ test('baixa sozinho, espera a próxima abertura e instala sem usar a internet', 
   assert.equal(await abrir().instalarBaixada({}), false)
 })
 
+test('as notas da versão nova chegam à tela e continuam depois de reabrir', async (t) => {
+  const { abrir, github } = cenario(t, { dados: { ...publicacao('0.2.0'), body: '- Novidade' } })
+  const primeiro = abrir()
+  assert.equal((await primeiro.verificar()).notas, '- Novidade')
+  await primeiro.verificarSozinho()
+  const outro = abrir({ tentativa: randomUUID() })
+  assert.equal(await outro.instalarBaixada({}), false)
+  assert.deepEqual([outro.obter().fase, outro.obter().notas], ['pronta', '- Novidade'])
+  github.dados = null
+  assert.equal((await outro.verificar()).notas, '')
+  assert.equal(lerPublicacao(publicacao('0.2.0')).instalador.notas, '')
+  assert.equal(lerPublicacao({ ...publicacao('0.2.0'), body: 'x'.repeat(20_000) }).instalador.notas.length, 10_000)
+})
+
 test('atualizar agora faz tudo de uma vez', async (t) => {
   const { abrir, feito } = cenario(t)
   assert.equal((await abrir().atualizar()).fase, 'instalando')

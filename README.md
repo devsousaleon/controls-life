@@ -156,12 +156,17 @@ desligar a busca automática. O repositório é público, então não há token.
 - `nsis.guid`, no `package.json`, não pode mudar: é por ele que a instalação existente é encontrada.
 - A versão 0.1.0 não tem atualizador. Quem a usa precisa instalar a 0.2.0 manualmente, uma vez.
 
+As **notas de atualização** ficam em `frontend/src/app/notas/notas.json`, da mais nova à mais antiga. A janela
+aparece uma vez por versão, depois de atualizar, e continua disponível em **Configurações**. Antes de instalar,
+**O que muda** mostra a descrição da Release.
+
 Para publicar uma versão:
 
-1. `npm version patch --no-git-tag-version` (ou `minor`) na raiz.
-2. `npm test` e `npm run build:windows`.
-3. Crie uma Release com a tag igual à versão (`0.2.1` ou `v0.2.1`) e anexe `dist/ControlsLife-Setup.exe`, sem
-   mudar o nome. Ela não pode ser rascunho nem pré-lançamento.
+1. `npm version patch --no-git-tag-version` (ou `minor`) na raiz e em `frontend`.
+2. Escreva as notas da versão em `notas.json`. Sem elas, `npm test` falha.
+3. `npm test`, `npm run build:windows` e `npm run notas`, que gera `dist/notas.md`.
+4. Crie uma Release com a tag igual à versão (`0.2.1` ou `v0.2.1`) e anexe `dist/ControlsLife-Setup.exe`, sem
+   mudar o nome. Cole `dist/notas.md` na descrição. Ela não pode ser rascunho nem pré-lançamento.
 
 ## Importar do banco
 

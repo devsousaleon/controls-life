@@ -10,6 +10,8 @@ const INSTALADOR = 'ControlsLife-Setup.exe'
 const ULTIMA = `https://api.github.com/repos/${REPOSITORIO}/releases/latest`
 const ARQUIVOS = `https://github.com/${REPOSITORIO}/releases/download/`
 const MAXIMO = 600 * 1024 * 1024
+/** Notas maiores são cortadas: só servem para a pessoa ler antes de atualizar. */
+const MAXIMO_DAS_NOTAS = 10_000
 const VERSAO = /^v?((?:0|[1-9]\d{0,7})\.(?:0|[1-9]\d{0,7})\.(?:0|[1-9]\d{0,7}))$/
 
 /** Falha com um texto que pode ser mostrado à pessoa. */
@@ -35,7 +37,8 @@ function lerPublicacao(dados) {
   if (!sha256 || !Number.isSafeInteger(tamanho) || tamanho < 1024 || tamanho > MAXIMO || typeof url !== 'string' || !url.startsWith(ARQUIVOS)) {
     throw new Falha('O instalador publicado no GitHub não pôde ser conferido.')
   }
-  return { versao, instalador: { versao, tamanho, sha256, url } }
+  const notas = typeof dados.body === 'string' ? dados.body.slice(0, MAXIMO_DAS_NOTAS) : ''
+  return { versao, instalador: { versao, tamanho, sha256, url, notas } }
 }
 
 /**
@@ -46,7 +49,7 @@ function criarAtualizador({ pasta, versao, instalado, tentativa = '', pedir, ins
   const raiz = join(pasta, 'atualizacoes')
   const arquivo = join(raiz, 'configuracao.json')
   const config = { ativa: true, verificadaEm: null, recusada: null, baixada: null }
-  let estado = { fase: 'parado', mensagem: '', novaVersao: null, baixado: 0, total: 0 }
+  let estado = { fase: 'parado', mensagem: '', novaVersao: null, notas: '', baixado: 0, total: 0 }
   let publicada = null
   let baixada = null
   let cancelador = null
@@ -145,11 +148,12 @@ function criarAtualizador({ pasta, versao, instalado, tentativa = '', pedir, ins
     mudar({
       fase: 'pronta',
       novaVersao: baixada.versao,
+      notas: typeof baixada.notas === 'string' ? baixada.notas : '',
       mensagem: `A versão ${baixada.versao} já foi baixada. Ela será instalada na próxima vez que o programa abrir, ou agora, se você preferir.`,
     })
 
   async function procurar(sinal, automatica) {
-    mudar({ fase: 'verificando', mensagem: 'Procurando novas versões…', baixado: 0, total: 0 })
+    mudar({ fase: 'verificando', mensagem: 'Procurando novas versões…', notas: '', baixado: 0, total: 0 })
     publicada = null
     const resposta = await acessar(ULTIMA, {
       headers: { Accept: 'application/vnd.github+json' },
@@ -180,7 +184,7 @@ function criarAtualizador({ pasta, versao, instalado, tentativa = '', pedir, ins
       mudar({ fase: 'recusada', novaVersao: nova, mensagem: `A versão ${nova} não pôde ser instalada antes. Você pode tentar de novo em Configurações.` })
     } else {
       publicada = instalador
-      mudar({ fase: 'disponivel', novaVersao: nova, mensagem: `A versão ${nova} está disponível.` })
+      mudar({ fase: 'disponivel', novaVersao: nova, notas: instalador.notas, mensagem: `A versão ${nova} está disponível.` })
     }
   }
 
