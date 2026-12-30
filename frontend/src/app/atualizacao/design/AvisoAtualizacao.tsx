@@ -3,6 +3,7 @@ import { Button, Dialog, DialogContent, DialogContentText, DialogTitle, LinearPr
 import { CartaoAviso } from '../../../compartilhado/design/CartaoAviso'
 import { ehAndroid } from '../../../compartilhado/infraestrutura/android'
 import type { EstadoAtualizacao } from '../../../compartilhado/infraestrutura/programa'
+import { abrirNotasDaNova } from '../../notas/funcionalidades/janelaDeNotas'
 import { pedirAtualizacao, useAtualizacao } from '../funcionalidades/atualizacao'
 
 const atualizar = () => pedirAtualizacao((api) => api.atualizar())
@@ -55,6 +56,9 @@ export function AvisoAtualizacao() {
             <Button variant="contained" onClick={atualizar}>
               {fase === 'erro' ? 'Tentar de novo' : 'Atualizar agora'}
             </Button>
+          )}
+          {estado.notas && estado.novaVersao && !falhou && (
+            <Button onClick={() => abrirNotasDaNova(estado.novaVersao ?? '', estado.notas)}>O que muda</Button>
           )}
           <Button onClick={() => setDispensado(aviso)}>{falhou ? 'Entendi' : 'Depois'}</Button>
         </>

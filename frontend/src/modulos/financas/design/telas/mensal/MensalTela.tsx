@@ -37,6 +37,7 @@ export function MensalTela({
 }: Props) {
   const reais = useReais()
   const resumo = resumir(lancamentos)
+  const temCartao = lancamentos.some((l) => l.tipo === 'fatura' || l.pagamento === 'cartao')
   /** Clicar de novo na mesma barra tira o filtro. */
   const barra = (tipo: FiltroTipo) => ({
     ativa: filtro.tipo === tipo,
@@ -80,6 +81,11 @@ export function MensalTela({
             </Typography>
             <Typography sx={{ fontWeight: 600 }}>{reais(Math.abs(resumo.sobra))}</Typography>
           </Box>
+          {temCartao && (
+            <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
+              Compras no cartão só saem do caixa quando a fatura é paga.
+            </Typography>
+          )}
         </Cartao>
         <CartaoCategorias
           lancamentos={lancamentos}

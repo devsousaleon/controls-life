@@ -5,13 +5,13 @@ import { montarItens } from '../dominio/importacao/classificar'
 import { lerCsv } from '../dominio/importacao/csv'
 import { lerOfx } from '../dominio/importacao/ofx'
 import { lerPdfNubank } from '../dominio/importacao/pdfNubank'
-import type { ItemImportacao, Leitura, Origem } from '../dominio/importacao/tipos'
+import type { ItemImportacao, Leitura, Origem, SaldoDoBanco } from '../dominio/importacao/tipos'
 import { CATEGORIA_RESERVA } from '../dominio/tipos'
 
 export const FORMATOS_ACEITOS = '.pdf,.csv,.ofx,application/pdf,text/csv,application/x-ofx'
 
 export type ResultadoImportacao =
-  | { ok: true; origem: Origem; itens: ItemImportacao[] }
+  | { ok: true; origem: Origem; itens: ItemImportacao[]; saldo?: SaldoDoBanco }
   | { ok: false; erro: string; pedirSenha?: boolean }
 
 const NADA_ENCONTRADO =
@@ -56,16 +56,29 @@ export async function lerArquivoDoBanco(
       ? item
       : { ...item, campos: { ...item.campos, categoria: CATEGORIA_RESERVA } },
   )
-  return { ok: true, origem: leitura.origem, itens }
+  return { ok: true, origem: leitura.origem, itens, saldo: leitura.saldo }
 }
 
-/** Grava os itens escolhidos e oferece desfazer. Devolve false se não foi possível salvar. */
-export function importarItens(itens: ItemImportacao[]): boolean {
+/**
+ * Grava os itens escolhidos e oferece desfazer. `ajuste` corrige o caixa para bater com o banco.
+ * Devolve false se não foi possível salvar.
+ */
+export function importarItens(itens: ItemImportacao[], ajuste = 0): boolean {
   const anterior = financasStore.obter()
-  if (!tentarSalvar(() => financasStore.importar(itens))) return false
-  const criados = financasStore.obter().lancamentos.length - anterior.lancamentos.length
+  if (!tentarSalvar(() => financasStore.importar(itens, ajuste))) return false
+  const { lancamentos } = financasStore.obter()
+  const criados = lancamentos.length - anterior.lancamentos.length
+  // Os que já existiam mantêm a posição na lista.
+  const mudados = anterior.lancamentos.filter((l, i) => l !== lancamentos[i]).length
+  const importados = criados === 1 ? '1 lançamento importado.' : `${criados} lançamentos importados.`
+  const noCartao = mudados === 1 ? '1 passou para o cartão.' : `${mudados} passaram para o cartão.`
   mostrarRetorno(
-    criados === 1 ? '1 lançamento importado.' : `${criados} lançamentos importados.`,
+    [
+      (criados > 0 || (mudados === 0 && ajuste === 0)) && importados,
+      mudados > 0 && noCartao,
+      ajuste !== 0 && 'Caixa ajustado pelo banco.',
+    ]
+     .filter(Boolean).join(' '),
     () => financasStore.restaurar(anterior),
   )
   return true

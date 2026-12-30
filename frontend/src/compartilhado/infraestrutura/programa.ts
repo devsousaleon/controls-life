@@ -29,6 +29,8 @@ export interface EstadoAtualizacao {
   mensagem: string
   versao: string
   novaVersao: string | null
+  /** Descrição da Release da versão nova, em Markdown. Vazia quando não há. */
+  notas: string
   baixado: number
   total: number
   /** Só o programa instalado consegue se atualizar; em desenvolvimento, não. */

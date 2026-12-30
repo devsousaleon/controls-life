@@ -7,10 +7,13 @@ const ULTIMA = `https://api.github.com/repos/${REPOSITORIO}/releases/latest`
 const ARQUIVOS = `https://github.com/${REPOSITORIO}/releases/download/`
 /** Preferência deste aparelho: fica fora dos saves e do backup. */
 const CHAVE = 'controls-life-procurar-versao'
+/** Notas maiores são cortadas: só servem para a pessoa ler antes de atualizar. */
+const MAXIMO_DAS_NOTAS = 10_000
 const INTERVALO = 6 * 60 * 60_000
 
 interface Publicacao {
   versao: string
+  notas: string
   apk: { url: string; tamanho: number; sha256: string } | null
 }
 
@@ -34,13 +37,14 @@ export function lerPublicacao(dados: any): Publicacao | null {
   const arquivo = Array.isArray(dados.assets)
     ? dados.assets.find((a: { name?: string; state?: string }) => a.name === ARQUIVO && a.state === 'uploaded')
     : null
-  if (!arquivo) return { versao, apk: null }
+  const notas = typeof dados.body === 'string' ? dados.body.slice(0, MAXIMO_DAS_NOTAS) : ''
+  if (!arquivo) return { versao, notas, apk: null }
   const sha256 = /^sha256:([a-f0-9]{64})$/i.exec(arquivo.digest ?? '')?.[1]?.toLowerCase()
   const { size: tamanho, browser_download_url: url } = arquivo
   if (!sha256 || !Number.isSafeInteger(tamanho) || tamanho <= 0 || typeof url !== 'string' || !url.startsWith(ARQUIVOS)) {
     throw new Falha('O app publicado no GitHub não pôde ser conferido.')
   }
-  return { versao, apk: { url, tamanho, sha256 } }
+  return { versao, notas, apk: { url, tamanho, sha256 } }
 }
 
 /**
@@ -57,6 +61,7 @@ export function criarAtualizacaoAndroid({ App, Atualizacao }: PluginsAndroid): P
     mensagem: '',
     versao: '',
     novaVersao: null,
+    notas: '',
     baixado: 0,
     total: 0,
     instalado: true,
@@ -73,7 +78,7 @@ export function criarAtualizacaoAndroid({ App, Atualizacao }: PluginsAndroid): P
   async function procurar() {
     publicada = null
     ultimaBusca = Date.now()
-    mudar({ fase: 'verificando', mensagem: 'Procurando novas versões…', novaVersao: null })
+    mudar({ fase: 'verificando', mensagem: 'Procurando novas versões…', novaVersao: null, notas: '' })
     const versao = estado.versao || (await App.getInfo()).version
     mudar({ versao })
     let resposta: Response
@@ -97,7 +102,7 @@ export function criarAtualizacaoAndroid({ App, Atualizacao }: PluginsAndroid): P
       mudar({ fase: 'atual', mensagem: `A versão ${publicacao.versao} foi publicada sem o app para Android.` })
     } else {
       publicada = publicacao.apk
-      mudar({ fase: 'disponivel', novaVersao: publicacao.versao, mensagem: `A versão ${publicacao.versao} está disponível.` })
+      mudar({ fase: 'disponivel', novaVersao: publicacao.versao, notas: publicacao.notas, mensagem: `A versão ${publicacao.versao} está disponível.` })
     }
   }
 

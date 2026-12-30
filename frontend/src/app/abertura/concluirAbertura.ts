@@ -7,15 +7,16 @@ const LIMITE_DA_BUSCA = 4000
 const SAIDA = 350
 
 const espera = (ms: number) => new Promise<void>((continuar) => setTimeout(continuar, ms))
-let iniciada = false
+let conclusao: Promise<void> | undefined
 
 /**
  * A tela de abertura está no index.html, para aparecer antes de a interface carregar. Quando esta função
  * roda, os dados dos módulos já foram lidos: falta procurar atualizações e tirar a tela.
+ * Pode ser chamada mais de uma vez: a promessa é a mesma.
  */
-export async function concluirAbertura() {
-  if (iniciada) return
-  iniciada = true
+export const concluirAbertura = () => (conclusao ??= concluir())
+
+async function concluir() {
   const busca = ligarAtualizacao()
   const tela = document.getElementById('abertura')
   if (!tela) return

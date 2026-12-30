@@ -10,10 +10,13 @@ import { validarBackup, type ModuloComDados } from '../validacao/validarBackup'
 const FINANCAS = {
   inicial: { caixa: 100, investido: 200 },
   lancamentos: [
-    { id: 'a', tipo: 'gasto', nome: 'Pão', valor: 590, categoria: 'Mercado', data: '2026-12-16', observacao: '', fixoId: null },
+    { id: 'a', tipo: 'gasto', pagamento: 'conta', nome: 'Pão', valor: 590, categoria: 'Mercado', data: '2026-12-16', observacao: '', fixoId: null },
   ],
   fixos: [],
-  categorias: { gasto: ['Pets', 'Outros'], ganho: ['Outros'], investimento: ['Outros'], resgate: ['Outros'] },
+  categorias: { gasto: ['Pets', 'Outros'], ganho: ['Outros'], investimento: ['Outros'], resgate: ['Outros'], fatura: ['Outros'] },
+  cartao: { fechamento: 3, vencimento: 10 },
+  limites: { Pets: 20000 },
+  avisos: [],
 }
 const ROTINA = {
   tarefas: [{ id: 't', nome: 'Ler', data: '2026-12-16', inicio: 600, fim: null, diasSemana: [1], ate: '2027-01-01', excecoes: [],

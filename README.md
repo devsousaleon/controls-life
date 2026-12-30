@@ -125,12 +125,24 @@ foram lidos e a busca por atualização respondeu. Ela dura no mínimo 2 segundo
   dados já foram gravados quando ele começa.
 - Todas respeitam a opção do sistema de reduzir animações.
 
+## Conta e cartão
+
+- Cada gasto é pago pela **conta** (Pix, débito, boleto), que sai do caixa na hora, ou pelo **cartão**,
+  que vai para a fatura em aberto. Nos dois casos conta como gasto no dia da compra.
+- O tipo **Fatura** registra o pagamento: sai do caixa e abate a fatura, sem contar como gasto.
+- A fatura em aberto é calculada (`faturaEmAberto`, em `dominio/resumo.ts`), nunca gravada. Dados salvos
+  antes dessa separação são lidos como conta.
+- Com o dia de fechamento e o de vencimento (`cartao`), `dominio/cartao.ts` separa a fatura fechada da atual,
+  e `FinancasAvisos` lembra três dias antes e no dia. Os pagamentos quitam primeiro a mais antiga.
+- Uma compra parcelada vira um lançamento por mês, com o mesmo `compraId`. São os únicos com data futura.
+- `dominio/previsao.ts` calcula o fim do mês com o caixa, os fixos que faltam e a fatura.
+
 ## Categorias
 
 Em Finanças, **Categorias** cria, renomeia e remove as categorias de cada tipo, que ficam salvas em
 `financas.json`. Renomear atualiza os lançamentos e os fixos; remover passa os dois para "Outros", a
 única que não pode ser mudada. As iniciais estão em `modulos/financas/dominio/tipos.ts` e valem para
-quem ainda não tem categorias salvas.
+quem ainda não tem categorias salvas. As de gasto podem ter um limite por mês (`limites`).
 
 ## Rotina
 
@@ -171,12 +183,17 @@ desligar a busca automática. O repositório é público, então não há token.
 - `nsis.guid`, no `package.json`, não pode mudar: é por ele que a instalação existente é encontrada.
 - A versão 0.1.0 não tem atualizador. Quem a usa precisa instalar a 0.2.0 manualmente, uma vez.
 
+As **notas de atualização** ficam em `frontend/src/app/notas/notas.json`, da mais nova à mais antiga. A janela
+aparece uma vez por versão, depois de atualizar, e continua disponível em **Configurações**. Antes de instalar,
+**O que muda** mostra a descrição da Release.
+
 Para publicar uma versão:
 
-1. `npm version patch --no-git-tag-version` (ou `minor`) na raiz.
-2. `npm test` e `npm run build:windows`.
-3. Crie uma Release com a tag igual à versão (`0.2.1` ou `v0.2.1`) e anexe `dist/ControlsLife-Setup.exe`, sem
-   mudar o nome. Ela não pode ser rascunho nem pré-lançamento.
+1. `npm version patch --no-git-tag-version` (ou `minor`) na raiz, em `frontend` e em `mobile`, e a versão em `build.gradle`.
+2. Escreva as notas da versão em `notas.json`. Sem elas, `npm test` falha.
+3. `npm test`, `npm run build:windows` e `npm run notas`, que gera `dist/notas.md`.
+4. Crie uma Release com a tag igual à versão (`0.2.1` ou `v0.2.1`) e anexe `dist/ControlsLife-Setup.exe`, sem
+   mudar o nome. Cole `dist/notas.md` na descrição. Ela não pode ser rascunho nem pré-lançamento.
 
 ## Importar do banco
 
@@ -190,7 +207,11 @@ nenhum arquivo sai do computador. Antes de gravar, a pessoa revisa tipo e catego
   a mesma data, valor e sentido (entrada ou saída) de um lançamento existente vêm desmarcados.
 - Vários arquivos podem ser importados juntos. São lidos um por vez, e cada um é comparado com
   os anteriores do lote: a mesma transação em dois arquivos vem desmarcada no segundo.
-- Pagamento de fatura vem desmarcado nos dois lados: os gastos do cartão entram pela fatura.
+- Os itens da fatura entram como **Cartão** e os do extrato como **Conta**. O pagamento da fatura vem
+  marcado no extrato e desmarcado na fatura, para não contar duas vezes.
+- Se o extrato trouxer o saldo (OFX e PDF), a revisão compara com o caixa daquele dia e oferece o ajuste.
+- A categoria que a pessoa trocou é sugerida de novo para o mesmo lugar (`aprender.ts`).
+- Importar de novo uma fatura antiga passa para o cartão as compras que estavam salvas como conta.
 - CSV e OFX são mais precisos que PDF. Para outro banco, adicione um leitor que devolva `Leitura`.
 
 ## Regras da arquitetura

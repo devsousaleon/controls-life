@@ -1,0 +1,69 @@
+[
+  {
+    "versao": "0.4.0",
+    "data": "2026-12-30",
+    "grupos": [
+      {
+        "area": "Cartão",
+        "itens": [
+          "O que você compra no cartão não sai mais do caixa na hora: vai para a fatura em aberto e sai quando ela é paga.",
+          "Informe os dias de fechamento e vencimento para ver o que vence agora e ser lembrado três dias antes e no dia.",
+          "Pagar fatura registra o pagamento já com o valor preenchido.",
+          "Compras parceladas entram uma por mês, e o quadro Parcelas a vencer mostra o que já está comprometido."
+        ]
+      },
+      {
+        "area": "Finanças",
+        "itens": [
+          "Previsão de quanto deve restar no caixa no fim do mês.",
+          "Limite de gasto por mês em cada categoria. Defina em Categorias, no lápis."
+        ]
+      },
+      {
+        "area": "Importar do banco",
+        "itens": [
+          "O caixa é comparado com o saldo do extrato, quando o arquivo traz essa informação, e dá para ajustar na hora.",
+          "A categoria que você troca passa a ser sugerida para o mesmo lugar.",
+          "Importe de novo as faturas antigas para passar as compras delas para o cartão. Nada é duplicado."
+        ]
+      },
+      {
+        "area": "Programa",
+        "itens": ["Notas de atualização: esta janela, que também fica em Configurações."]
+      }
+    ]
+  },
+  {
+    "versao": "0.3.0",
+    "data": "2026-12-27",
+    "grupos": [{ "area": "Programa", "itens": ["Tela de abertura animada, que já procura atualizações."] }]
+  },
+  {
+    "versao": "0.2.0",
+    "data": "2026-12-27",
+    "grupos": [
+      {
+        "area": "Programa",
+        "itens": [
+          "Atualização pelo próprio programa, sem baixar o instalador de novo.",
+          "Fechar a janela deixa o programa ao lado do relógio, para os lembretes continuarem."
+        ]
+      },
+      {
+        "area": "Rotina",
+        "itens": ["Rotinas próprias, horários e o acompanhamento da constância."]
+      },
+      {
+        "area": "Ponto",
+        "itens": ["Jornada, banco de horas e pausas.", "Batida pelo ícone ao lado do relógio ou com Ctrl+Alt+P."]
+      }
+    ]
+  },
+  {
+    "versao": "0.1.0",
+    "data": "2026-12-25",
+    "grupos": [
+      { "area": "Programa", "itens": ["Primeira versão para Windows, com Finanças, Rotina e Ponto."] }
+    ]
+  }
+]

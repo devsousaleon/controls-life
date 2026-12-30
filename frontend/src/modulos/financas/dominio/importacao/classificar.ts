@@ -1,5 +1,7 @@
-import type { CamposLancamento, Lancamento, TipoLancamento } from '../tipos'
-import { efeitoNoCaixa } from '../resumo'
+import { pagamentoValido, type CamposLancamento, type Lancamento, type TipoLancamento } from '../tipos'
+import { passaParaCartao } from '../livro'
+import { valorComSinal } from '../resumo'
+import { aprenderCategorias } from './aprender'
 import { normalizar, type ItemImportacao, type Movimento } from './tipos'
 
 const TAMANHO_NOME = 80
@@ -66,13 +68,13 @@ export function classificar({ descricao, valor, origem }: Movimento): Sugestao {
 
   if (origem === 'cartao') {
     if (/^pagamento|pagamento (em|recebido|da fatura)/.test(texto)) {
-      return sugerir('gasto', 'Outros', 'Pagamento da fatura: o dinheiro sai do caixa pelo extrato da conta.')
+      return sugerir('fatura', 'Outros', 'Pagamento da fatura: entra pelo extrato da conta. Marque só se não for importá-lo.')
     }
     return valor > 0 ? sugerir('ganho', 'Outros') : sugerir('gasto', categoriaDoGasto(descricao))
   }
 
   if (/pagamento de fatura|pagamento da fatura/.test(texto)) {
-    return sugerir('gasto', 'Outros', 'Pagamento de fatura: importe a fatura do cartão para não contar duas vezes.')
+    return sugerir('fatura', 'Outros')
   }
   const caixinha = /caixinha|\brdb\b|guardado|aplicacao|resgate|resgatado|cdb|tesouro|investimento/.test(texto)
   if (caixinha) return sugerir(valor < 0 ? 'investimento' : 'resgate', 'Caixinha')
@@ -94,10 +96,12 @@ function hash(texto: string): string {
   return h.toString(36)
 }
 
+const camposDe = ({ id: _id, fixoId: _fixoId, parcela: _parcela, ...campos }: Lancamento): CamposLancamento => campos
+
 type Comparavel = Pick<CamposLancamento, 'tipo' | 'valor' | 'data'>
 
 /** Data e valor com sinal: um gasto não se confunde com um ganho de mesmo valor. */
-const chaveDe = (campos: Comparavel) => `${campos.data}|${efeitoNoCaixa(campos)}`
+const chaveDe = (campos: Comparavel) => `${campos.data}|${valorComSinal(campos)}`
 
 /** Conta quantas vezes cada par data + valor aparece. */
 function contarParecidos(lista: Comparavel[]): Map<string, number> {
@@ -116,10 +120,22 @@ function consumir(contagem: Map<string, number>, chave: string): boolean {
   return restantes > 0
 }
 
+/** Parcela já lançada à mão. O banco pode arredondar os centavos de outro jeito e usar outra data. */
+function parcelaLancada({ descricao, valor }: Movimento, existentes: Lancamento[]): Lancamento | undefined {
+  const partes = /(\d+)\s*\/\s*(\d+)\s*$/.exec(descricao)
+  if (!partes) return undefined
+  const [numero, total] = [Number(partes[1]), Number(partes[2])]
+  return existentes.find(
+    ({ parcela, valor: salvo }) =>
+      parcela?.numero === numero && parcela.total === total && Math.abs(salvo - Math.abs(valor)) < total,
+  )
+}
+
 /**
  * Transforma os movimentos lidos em itens para revisão. Desmarca o que já foi importado,
  * o que já veio em outro arquivo da mesma importação (`doLote`), o que parece já ter sido
- * lançado (mesma data, valor e sentido) e datas futuras.
+ * lançado (mesma data, valor e sentido) e datas futuras. Uma compra do cartão que está salva
+ * como conta volta marcada, com os dados que a pessoa já tinha, para passar para o cartão.
  */
 export function montarItens(
   movimentos: Movimento[],
@@ -127,8 +143,9 @@ export function montarItens(
   hoje: string,
   doLote: ItemImportacao[] = [],
 ): ItemImportacao[] {
-  const idsSalvos = new Set(existentes.map((l) => l.id))
+  const salvos = new Map(existentes.map((l) => [l.id, l]))
   const idsDoLote = new Set(doLote.map((i) => i.id))
+  const categoriaAprendida = aprenderCategorias(existentes)
   const repeticoes = new Map<string, number>()
   const ids = movimentos.map((movimento) => {
     const base = movimento.idExterno
@@ -153,21 +170,28 @@ export function montarItens(
     const sugestao = classificar(movimento)
     const nome = nomeCurto(movimento.descricao)
     const valor = Math.abs(movimento.valor)
-    const campos: CamposLancamento = {
+    const salvo = salvos.get(id)
+    const mudaParaCartao = salvo !== undefined && passaParaCartao(salvo, movimento.origem)
+    const campos: CamposLancamento = mudaParaCartao ? { ...camposDe(salvo), pagamento: 'cartao' } : {
       tipo: sugestao.tipo,
+      pagamento: pagamentoValido(sugestao.tipo, movimento.origem),
       nome,
       valor,
-      categoria: sugestao.categoria,
+      categoria:
+        (sugestao.tipo === 'gasto' && categoriaAprendida(nome, movimento.descricao)) || sugestao.categoria,
       data: movimento.data,
       observacao: nome === movimento.descricao ? '' : movimento.descricao.slice(0, TAMANHO_OBSERVACAO),
     }
 
     const chave = chaveDe(campos)
     let bloqueio: string | null = null
-    if (idsSalvos.has(id)) bloqueio = 'Já importado antes.'
-    else if (idsDoLote.has(id)) bloqueio = 'Também está em outro arquivo desta importação.'
+    if (idsDoLote.has(id)) bloqueio = 'Também está em outro arquivo desta importação.'
+    else if (mudaParaCartao) return { id, campos, incluir: true, aviso: 'Já importado. Vai sair do caixa e passar para a fatura.' }
+    else if (salvo) bloqueio = 'Já importado antes.'
     else if (movimento.data > hoje) bloqueio = 'Data no futuro.'
-    else if (sugestao.incluir && consumir(parecidosSalvos, chave)) {
+    else if (movimento.origem === 'cartao' && parcelaLancada(movimento, existentes)) {
+      bloqueio = 'Esta parcela já foi lançada.'
+    } else if (sugestao.incluir && consumir(parecidosSalvos, chave)) {
       bloqueio = 'Já existe um lançamento com esta data e valor.'
     } else if (sugestao.incluir && consumir(parecidosDoLote, chave)) {
       bloqueio = 'Outro arquivo desta importação tem um lançamento com esta data e valor.'

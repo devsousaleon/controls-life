@@ -1,9 +1,10 @@
 import { diaValido } from '../../../compartilhado/funcionalidades/tempo'
 import { lerDinheiro } from '../dominio/dinheiro'
-import type { CamposLancamento, TipoLancamento } from '../dominio/tipos'
+import { pagamentoValido, type CamposLancamento, type Pagamento, type TipoLancamento } from '../dominio/tipos'
 
 export interface FormularioLancamento {
   tipo: TipoLancamento
+  pagamento: Pagamento
   nome: string
   valor: string
   categoria: string
@@ -49,6 +50,14 @@ export function validarLancamento(
   if (valor === null || Object.keys(erros).length) return { ok: false, erros }
   return {
     ok: true,
-    campos: { tipo: form.tipo, nome, valor, categoria: form.categoria, data: form.data, observacao },
+    campos: {
+      tipo: form.tipo,
+      pagamento: pagamentoValido(form.tipo, form.pagamento),
+      nome,
+      valor,
+      categoria: form.categoria,
+      data: form.data,
+      observacao,
+    },
   }
 }

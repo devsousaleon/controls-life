@@ -107,7 +107,7 @@ export function PainelConfiguracoes({ local, aoFechar }: Props) {
         </>
       )}
       <SegundoPlano />
-      <PainelAtualizacao />
+      <PainelAtualizacao aoFechar={aoFechar} />
     </Box>
   )
 }

@@ -1,7 +1,7 @@
 {
   "name": "controls-life-desktop",
   "productName": "Controls Life",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Finanças, rotina e controle de ponto",
   "private": true,
   "main": "desktop/main.cjs",
@@ -10,6 +10,7 @@
     "desktop": "npm run build:ui && electron .",
     "build:windows": "npm run build:ui && electron-builder --win nsis --x64",
     "build:android": "npm run build:ui && npm --prefix mobile run build",
+    "notas": "node ferramentas/notas.cjs",
     "test": "node --test \"desktop/testes/*.test.cjs\" && npm --prefix frontend test"
   },
   "devDependencies": {

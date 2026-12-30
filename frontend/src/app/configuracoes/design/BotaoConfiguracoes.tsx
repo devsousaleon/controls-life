@@ -18,7 +18,7 @@ export function BotaoConfiguracoes() {
   if (!local && !ehAndroid()) return null
   return (
     <BotaoSubmenu nome="Configurações" icone={<IconeAjustes />} largura={400}>
-      {(fechar) => (local ? <PainelConfiguracoes local={local} aoFechar={fechar} /> : <PainelAtualizacao />)}
+      {(fechar) => (local ? <PainelConfiguracoes local={local} aoFechar={fechar} /> : <PainelAtualizacao aoFechar={fechar} />)}
     </BotaoSubmenu>
   )
 }

@@ -18,6 +18,7 @@ import { temas } from './design/temas'
 import { modulos } from './navegacao/modulos'
 import { AvisoCopias } from './recuperacao/design/AvisoCopias'
 import { ligarBotaoVoltar } from './navegacao/botaoVoltar'
+import { NotasDialog } from './notas/design/NotasDialog'
 import { useModuloAtivo } from './navegacao/useModuloAtivo'
 
 export function App() {
@@ -60,6 +61,7 @@ export function App() {
         <AvisoAtualizacao />
         {modulos.map(({ id: chave, Avisos }) => Avisos && <Avisos key={chave} />)}
       </div>
+      <NotasDialog />
       <RetornoSnackbar />
       <SinalConcluido />
     </ThemeProvider>

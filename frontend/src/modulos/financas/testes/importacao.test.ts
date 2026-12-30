@@ -74,6 +74,13 @@ describe('OFX', () => {
     ])
   })
 
+  it('traz o saldo que o banco informa, só na conta', () => {
+    const saldo = '<LEDGERBAL><BALAMT>-12.50</BALAMT><DTASOF>20261202000000[-3:BRT]</DTASOF></LEDGERBAL>'
+    expect(lerOfx(ofx(saldo))!.saldo).toEqual({ valor: -1250, data: '2026-12-02' })
+    expect(lerOfx(ofx(''))!.saldo).toBeUndefined()
+    expect(lerOfx(`<OFX><CCSTMTRS>${saldo}</CCSTMTRS></OFX>`)!.saldo).toBeUndefined()
+  })
+
   it('reconhece OFX de cartão', () => {
     expect(lerOfx('<OFX><CREDITCARDMSGSRSV1><CCSTMTRS></CCSTMTRS></CREDITCARDMSGSRSV1></OFX>')!.origem).toBe('cartao')
   })
@@ -194,6 +201,13 @@ describe('PDF do Nubank', () => {
     expect(validarDados(JSON.parse(JSON.stringify(livro)))).toEqual(livro)
   })
 
+  it('lê o saldo final do extrato com a data do fim do período', () => {
+    const linhas = ['01 DE DEZEMBRO DE 2026 a 15 DE DEZEMBRO DE 2026 VALORES EM R$', 'Saldo final do período R$ 1.250,40',
+      '01 DEZ 2026 Total de saídas - 5,00', 'Compra no débito 5,00']
+    expect(lerPdfNubank(linhas, HOJE)!.saldo).toEqual({ valor: 125040, data: '2026-12-15' })
+    expect(lerPdfNubank(linhas.slice(1), HOJE)!.saldo).toBeUndefined()
+  })
+
   it('extrato com dia que não existe é ignorado', () => {
     const linhas = ['31 FEV 2025 Total de saídas - 5,00', 'Compra no débito 5,00', '01 MAR 2025 Total de saídas - 7,00', 'Compra no débito 7,00']
     expect(lerPdfNubank(linhas, HOJE)!.movimentos.map((m) => [m.data, m.valor])).toEqual([['2025-03-01', -700]])
@@ -218,7 +232,7 @@ describe('classificação e importação', () => {
     expect(categoriaDoGasto('Fulano')).toBe('Outros')
   })
 
-  it('escolhe tipo, nome curto e desmarca pagamento de fatura', () => {
+  it('escolhe tipo e nome curto, e só o extrato traz o pagamento da fatura', () => {
     const itens = montarItens([
       mov('Transferência enviada pelo Pix - FULANO DE TAL - •••.123', -4000),
       mov('Transferência recebida pelo Pix - EMPRESA LTDA', 250000),
@@ -230,8 +244,9 @@ describe('classificação e importação', () => {
     ], [], HOJE)
     expect(itens.map((i) => [i.campos.tipo, i.campos.categoria, i.incluir])).toEqual([
       ['gasto', 'Outros', true], ['ganho', 'Outros', true], ['investimento', 'Caixinha', true],
-      ['resgate', 'Caixinha', true], ['gasto', 'Outros', false], ['gasto', 'Outros', false], ['ganho', 'Outros', true],
+      ['resgate', 'Caixinha', true], ['fatura', 'Outros', true], ['fatura', 'Outros', false], ['ganho', 'Outros', true],
     ])
+    expect(itens.map((i) => i.campos.pagamento)).toEqual([...Array(6).fill('conta'), 'cartao'])
     expect(itens[0]!.campos.nome).toBe('Pix enviado: FULANO DE TAL')
     expect(itens[0]!.campos.observacao).toContain('Transferência enviada pelo Pix')
     expect(itens.every((i) => i.campos.valor > 0)).toBe(true)
@@ -249,11 +264,42 @@ describe('classificação e importação', () => {
     expect(importar(livro, segunda)).toBe(livro)
   })
 
+  it('importar a fatura de novo passa para o cartão o que estava como conta, sem duplicar', () => {
+    const movimentos = [mov('Uber', -2500, 'cartao'), mov('Padaria', -900, 'cartao')]
+    const novo = importar(DADOS_INICIAIS, montarItens(movimentos, [], HOJE))
+    // Como ficou salvo antes de existir a forma de pagamento, com o nome mudado pela pessoa.
+    const antigo = { ...novo, lancamentos: novo.lancamentos.map((l) => ({ ...l, pagamento: 'conta' as const, nome: `Meu ${l.nome}` })) }
+    const itens = montarItens(movimentos, antigo.lancamentos, HOJE)
+    expect(itens.every((i) => i.incluir)).toBe(true)
+    const depois = importar(antigo, itens)
+    expect(depois.lancamentos.map((l) => [l.nome, l.pagamento])).toEqual([['Meu Uber', 'cartao'], ['Meu Padaria', 'cartao']])
+    expect(montarItens(movimentos, depois.lancamentos, HOJE).some((i) => i.incluir)).toBe(false)
+  })
+
   it('avisa quando já existe lançamento igual feito à mão e quando a data é futura', () => {
     const manual = { ...importar(DADOS_INICIAIS, montarItens([mov('Mercado', -8050)], [], HOJE)).lancamentos[0]!, id: 'manual' }
     const itens = montarItens([mov('Compra no débito - MERCADO', -8050), mov('Outra', -8050), mov('Depois', -100, 'conta', '2026-12-25')], [manual], HOJE)
     expect(itens.map((i) => i.incluir)).toEqual([false, true, false])
     expect(itens[2]!.aviso).toBe('Data no futuro.')
+  })
+})
+
+describe('categorias aprendidas', () => {
+  const mov = (descricao: string) => ({ descricao, valor: -900, origem: 'cartao' as const, data: '2026-12-10' })
+  const salvo = (nome: string, categoria: string, data = '2026-11-10') =>
+    ({ id: `${nome}${data}`, tipo: 'gasto' as const, pagamento: 'cartao' as const, nome, valor: 100, categoria, data, observacao: '', fixoId: null })
+  const sugerida = (descricao: string, ...salvos: ReturnType<typeof salvo>[]) =>
+    montarItens([mov(descricao)], salvos, HOJE)[0]!.campos.categoria
+
+  it('repete a escolha da pessoa para o mesmo lugar, sem olhar a parcela', () => {
+    expect(sugerida('Padaria do Zé', salvo('PADARIA DO ZE', 'Mercado'))).toBe('Mercado')
+    expect(sugerida('Loja X - Parcela 3/6', salvo('Loja X - Parcela 2/6', 'Lazer'))).toBe('Lazer')
+    expect(sugerida('Padaria do João', salvo('Padaria do Zé', 'Mercado'))).toBe('Restaurantes')
+  })
+
+  it('vale a escolha mais recente, e a automática não apaga uma escolha', () => {
+    const salvos = [salvo('Fulano', 'Lazer', '2026-11-20'), salvo('Fulano', 'Saúde', '2026-10-01'), salvo('Fulano', 'Outros', '2026-12-01')]
+    expect(sugerida('Fulano', ...salvos)).toBe('Lazer')
   })
 })
 

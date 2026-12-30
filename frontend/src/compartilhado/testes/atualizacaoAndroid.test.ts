@@ -7,6 +7,7 @@ const sha256 = 'a'.repeat(64)
 const url = 'https://github.com/devsousaleon/controls-life/releases/download/0.3.0/ControlsLife.apk'
 const publicacao = (versao: string, apk: object = {}) => ({
   tag_name: versao,
+  body: '- Novidade',
   assets: [{ name: 'ControlsLife.apk', state: 'uploaded', size: 5000, digest: `sha256:${sha256}`, browser_download_url: url, ...apk }],
 })
 
@@ -46,7 +47,7 @@ describe('atualização no Android', () => {
   it('compara versões e confere a publicação', () => {
     expect([maisNova('0.10.0', '0.9.9'), maisNova('0.2.0', '0.2.0'), maisNova('0.1.9', '0.2.0')]).toEqual([true, false, false])
     expect(lerPublicacao({ ...publicacao('0.3.0'), prerelease: true })).toBeNull()
-    expect(lerPublicacao({ tag_name: 'v0.3.0', assets: [] })).toEqual({ versao: '0.3.0', apk: null })
+    expect(lerPublicacao({ tag_name: 'v0.3.0', assets: [] })).toEqual({ versao: '0.3.0', notas: '', apk: null })
     for (const ruim of [{ digest: null }, { size: 0 }, { browser_download_url: 'https://example.com/a.apk' }]) {
       expect(() => lerPublicacao(publicacao('0.3.0', ruim))).toThrow('conferido')
     }
@@ -54,7 +55,7 @@ describe('atualização no Android', () => {
 
   it('ao abrir só avisa, e baixa quando a pessoa pede', async () => {
     const { api, estado } = await abrir()
-    expect(estado()).toMatchObject({ fase: 'disponivel', versao: '0.2.0', novaVersao: '0.3.0' })
+    expect(estado()).toMatchObject({ fase: 'disponivel', versao: '0.2.0', novaVersao: '0.3.0', notas: '- Novidade' })
     expect(nativo.baixar).not.toHaveBeenCalled()
     expect((await api.atualizar()).fase).toBe('pronta')
     expect(nativo.baixar).toHaveBeenCalledWith({ url, tamanho: 5000, sha256 })

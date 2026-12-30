@@ -29,5 +29,9 @@ export function lerOfx(texto: string): Leitura | null {
     if (!data || valor === null || valor === 0 || !descricao) continue
     movimentos.push({ data, descricao, valor, origem, ...(idExterno && { idExterno }) })
   }
-  return { origem, movimentos }
+  const [, blocoDoSaldo = ''] = texto.split(/<LEDGERBAL>/i)
+  const valor = lerNumero(campo(blocoDoSaldo, 'BALAMT'))
+  const data = lerData(campo(blocoDoSaldo, 'DTASOF'))
+  const temSaldo = origem === 'conta' && valor !== null && data !== null
+  return { origem, movimentos, ...(temSaldo && { saldo: { valor, data } }) }
 }

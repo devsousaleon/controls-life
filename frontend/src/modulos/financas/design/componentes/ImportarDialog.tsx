@@ -4,6 +4,7 @@ import {
   Box,
   Button,
   Checkbox,
+  FormControlLabel,
   CircularProgress,
   TextField,
   Typography,
@@ -12,9 +13,10 @@ import { Janela } from '../../../../compartilhado/design/janela/Janela'
 import { dataDaChave } from '../../../../compartilhado/funcionalidades/tempo'
 import { formatosDoSeletor } from '../../../../compartilhado/infraestrutura/android'
 import { formatarReais } from '../../dominio/dinheiro'
-import { efeitoNoCaixa, resumir } from '../../dominio/resumo'
-import type { ItemImportacao, Origem } from '../../dominio/importacao/tipos'
-import { TIPOS, type TipoLancamento } from '../../dominio/tipos'
+import { resumir, valorComSinal } from '../../dominio/resumo'
+import { diferencaDoBanco, importar as comImportados } from '../../dominio/livro'
+import type { ItemImportacao, Origem, SaldoDoBanco } from '../../dominio/importacao/tipos'
+import { pagamentoValido, TIPOS, type TipoLancamento } from '../../dominio/tipos'
 import { FORMATOS_ACEITOS, importarItens, lerArquivoDoBanco } from '../../funcionalidades/importarArquivo'
 import { NOMES_TIPO } from '../../funcionalidades/textos'
 import { useFinancas } from '../../funcionalidades/useFinancas'
@@ -29,6 +31,7 @@ interface Lote {
   nomeArquivo: string
   origem: Origem
   itens: ItemImportacao[]
+  saldo?: SaldoDoBanco
 }
 
 type Etapa =
@@ -49,7 +52,8 @@ interface Props {
  * uma vez, com revisão antes de gravar.
  */
 export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
-  const { categorias } = useFinancas()
+  const livro = useFinancas()
+  const { categorias } = livro
   const entrada = useRef<HTMLInputElement>(null)
   const [etapa, setEtapa] = useState<Etapa>({ tipo: 'escolher' })
   const [lotes, setLotes] = useState<Lote[]>([])
@@ -57,6 +61,7 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
   const [falhas, setFalhas] = useState<string[]>([])
   const [senha, setSenha] = useState('')
   const [arrastando, setArrastando] = useState(false)
+  const [ajustar, setAjustar] = useState(false)
 
   /**
    * Lê os arquivos um por vez. Cada um é comparado com os anteriores, então a mesma transação
@@ -72,7 +77,7 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
         doLote: novosLotes.flatMap((lote) => lote.itens),
       })
       if (resultado.ok) {
-        novosLotes.push({ nomeArquivo: arquivo.name, origem: resultado.origem, itens: resultado.itens })
+        novosLotes.push({ nomeArquivo: arquivo.name, ...resultado })
       } else if (resultado.pedirSenha) {
         // Pausa a fila até a pessoa informar a senha ou pular este arquivo.
         setLotes(novosLotes)
@@ -113,11 +118,19 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
 
   const escolhidos = lotes.flatMap((l) => l.itens).filter((i) => i.incluir)
   const resumo = resumir(escolhidos.map((i) => i.campos))
+  const faturasPagas = escolhidos.reduce((soma, i) => (i.campos.tipo === 'fatura' ? soma + i.campos.valor : soma), 0)
   const totalEncontrado = lotes.reduce((soma, l) => soma + l.itens.length, 0)
 
+  // Com vários extratos, vale o saldo mais recente.
+  const saldo = lotes
+    .flatMap((l) => l.saldo ?? [])
+    .reduce<SaldoDoBanco | null>((ultimo, s) => (ultimo && ultimo.data > s.data ? ultimo : s), null)
+  const diferenca = saldo ? diferencaDoBanco(comImportados(livro, escolhidos), saldo) : 0
+  const ajuste = ajustar ? diferenca : 0
+  const nadaAFazer = escolhidos.length === 0 && ajuste === 0
+
   function importar() {
-    if (!escolhidos.length) return
-    if (!importarItens(escolhidos)) return
+    if (nadaAFazer || !importarItens(escolhidos, ajuste)) return
     const maisRecente = escolhidos.reduce((m, i) => (i.campos.data > m ? i.campos.data : m), '')
     aoImportar(maisRecente.slice(0, 7))
     aoFechar()
@@ -144,8 +157,8 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
     <Janela
       titulo="Importar do banco"
       largura={revisando ? 'md' : 'xs'}
-      acao={revisando ? `Importar ${escolhidos.length}` : etapa.tipo === 'senha' ? 'Abrir' : undefined}
-      acaoDesabilitada={revisando ? escolhidos.length === 0 : !senha}
+      acao={revisando ? (escolhidos.length || !ajuste ? `Importar ${escolhidos.length}` : 'Ajustar caixa') : etapa.tipo === 'senha' ? 'Abrir' : undefined}
+      acaoDesabilitada={revisando ? nadaAFazer : !senha}
       extras={
         revisando ? (
           <Button onClick={() => entrada.current?.click()}>Adicionar arquivos</Button>
@@ -185,7 +198,8 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
           <Typography color="textSecondary">
             Envie faturas do cartão e extratos da conta do Nubank, um ou vários de uma vez. Você
             revisa tudo antes de importar. Os arquivos são lidos neste aparelho e não são
-            enviados para lugar nenhum.
+            enviados para lugar nenhum. Compras da fatura ficam no cartão e só saem do caixa
+            quando o extrato trouxer o pagamento, então importe os dois.
           </Typography>
           {avisoDeFalhas}
           <Box
@@ -303,6 +317,7 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
                         campos: {
                           ...i.campos,
                           tipo,
+                          pagamento: pagamentoValido(tipo, lote.origem),
                           categoria: categorias[tipo].includes(i.campos.categoria) ? i.campos.categoria : 'Outros',
                         },
                       }))
@@ -315,10 +330,26 @@ export function ImportarDialog({ hoje, aoFechar, aoImportar }: Props) {
               </Fragment>
             ))}
           </Box>
+          {saldo && (
+            <Alert severity={diferenca === 0 ? 'success' : 'warning'}>
+              O banco informa {formatarReais(saldo.valor)} em {dataDaChave(saldo.data).toLocaleDateString('pt-BR')}
+              {diferenca === 0
+                ? ', e o caixa vai bater.'
+                : `. Com os itens marcados, o caixa desse dia fica em ${formatarReais(saldo.valor - diferenca)}.`}
+              {diferenca !== 0 && (
+                <FormControlLabel
+                  sx={{ display: 'flex' }}
+                  control={<Checkbox size="small" checked={ajustar} onChange={(_, marcado) => setAjustar(marcado)} />}
+                  label={`Ajustar o caixa em ${formatarReais(diferenca)} para bater, sem contar como ganho nem gasto`}
+                />
+              )}
+            </Alert>
+          )}
           <Typography color="textSecondary">
             {escolhidos.length} selecionados · Ganhos {formatarReais(resumo.ganhos)} · Gastos{' '}
             {formatarReais(resumo.gastos)}
             {resumo.investido !== 0 && ` · Investido ${formatarReais(resumo.investido)}`}
+            {faturasPagas > 0 && ` · Faturas pagas ${formatarReais(faturasPagas)}`}
           </Typography>
         </>
       )}
@@ -336,7 +367,7 @@ interface PropsLinha {
 
 function LinhaItem({ item, categorias, aoMarcar, aoMudarTipo, aoMudarCategoria }: PropsLinha) {
   const { campos, incluir, aviso } = item
-  const efeito = efeitoNoCaixa(campos)
+  const efeito = valorComSinal(campos)
   const seletor = (nome: string) => ({
     select: true,
     size: 'small' as const,
