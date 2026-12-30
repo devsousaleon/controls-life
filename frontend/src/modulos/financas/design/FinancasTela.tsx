@@ -14,8 +14,9 @@ import {
   type Intervalo,
   type Visao,
 } from '../dominio/periodo'
+import { parcelasFuturas } from '../dominio/cartao'
 import {
-  faturaEmAberto,
+  ateODia,
   lancamentosDe,
   resumir,
   resumoPorMes,
@@ -27,16 +28,21 @@ import type { Lancamento } from '../dominio/tipos'
 import { useFinancas, useLancarFixos } from '../funcionalidades/useFinancas'
 import { useReais } from '../funcionalidades/useReais'
 import { CategoriasDialog } from './componentes/CategoriasDialog'
+import { DatasDoCartaoDialog } from './componentes/DatasDoCartaoDialog'
 import { DatasDoPeriodo } from './componentes/DatasDoPeriodo'
 import { FaixaDeDias } from './componentes/FaixaDeDias'
 import { FaixaDeMeses } from './componentes/FaixaDeMeses'
 import { GrupoAcoes } from './componentes/GrupoAcoes'
 import { GrupoPeriodo } from './componentes/GrupoPeriodo'
 import { ImportarDialog } from './componentes/ImportarDialog'
+import { IndicadorFatura } from './componentes/IndicadorFatura'
 import { LancamentoDialog } from './componentes/LancamentoDialog'
 import { SaldosDialog } from './componentes/SaldosDialog'
 import { MesDoAno } from './telas/anual/MesDoAno'
+import { LimitesDoMes } from './telas/mensal/LimitesDoMes'
 import { MensalTela } from './telas/mensal/MensalTela'
+import { ParcelasFuturas } from './telas/mensal/ParcelasFuturas'
+import { PrevisaoDoMes } from './telas/mensal/PrevisaoDoMes'
 
 // Carregada só ao abrir, porque traz a biblioteca de gráficos.
 const AnualTela = lazy(() => import('./telas/anual/AnualTela'))
@@ -45,7 +51,8 @@ type Janela =
   | { tipo: 'saldos' }
   | { tipo: 'importar' }
   | { tipo: 'categorias' }
-  | { tipo: 'lancamento'; lancamento?: Lancamento }
+  | { tipo: 'cartao' }
+  | { tipo: 'lancamento'; lancamento?: Lancamento; faturaAPagar?: number }
 
 const diaCurto = (dia: string) =>
   dataDaChave(dia).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -80,14 +87,16 @@ export function FinancasTela() {
           : intervaloDoMes(mes)
 
   const mesFiltrado = visao === 'anual' ? mesDoAno : null
-  const doIntervalo = lancamentosEntre(livro.lancamentos, intervalo)
+  // As parcelas dos próximos meses ficam no quadro próprio, sem entrar nas somas do ano.
+  const ateEsteMes = ateODia(livro.lancamentos, intervaloDoMes(mesAtual).fim)
+  const doIntervalo = lancamentosEntre(ateEsteMes, intervalo)
   const lancamentos = mesFiltrado ? lancamentosDe(doIntervalo, mesFiltrado) : doIntervalo
   const { ganhos, gastos } = resumir(lancamentos)
   const saldos = saldosAtuais(livro)
   // Com um dia escolhido, as caixas mostram como estava no fim dele.
-  const ateODia = dia ? livro.lancamentos.filter((l) => l.data <= dia) : livro.lancamentos
-  const saldosMostrados = dia ? saldosAtuais({ ...livro, lancamentos: ateODia }) : saldos
-  const fatura = faturaEmAberto(ateODia)
+  const saldosMostrados = dia ? saldosAtuais({ ...livro, lancamentos: ateODia(livro.lancamentos, dia) }) : saldos
+  const parcelas = parcelasFuturas(livro, hoje)
+  const temLimites = Object.keys(livro.limites).length > 0
   const semDados =
     livro.lancamentos.length === 0 && livro.inicial.caixa === 0 && livro.inicial.investido === 0
   const quando = dia && dia !== hoje ? `em ${diaCurto(dia)}` : 'hoje'
@@ -150,13 +159,6 @@ export function FinancasTela() {
     return ganhos > 0
       ? `${Math.round((gastos / ganhos) * 100)}% do que você ganhou ${nomeDoPeriodo}`
       : `Nenhum ganho registrado ${nomeDoPeriodo}`
-  }
-
-  function detalheDaFatura(): string {
-    if (fatura < 0) return 'Crédito a seu favor no cartão'
-    if (fatura === 0) return 'Nenhuma compra no cartão a pagar'
-    // O hífen comum deixaria o sinal numa linha e o valor na outra.
-    return `Caixa após pagar: ${reais(saldosMostrados.caixa - fatura).replace('-', '−')}`
   }
 
   const titulo =
@@ -256,10 +258,19 @@ export function FinancasTela() {
               )
             }
           />
-          <Indicador
-            nome={`Fatura em aberto ${quando}`}
-            valor={reais(Math.abs(fatura))}
-            detalhe={detalheDaFatura()}
+          <IndicadorFatura
+            livro={livro}
+            dia={dia ?? hoje}
+            quando={quando}
+            caixa={saldosMostrados.caixa}
+            acoes={
+              quando === 'hoje'
+                ? {
+                    aoPagar: (faturaAPagar) => setJanela({ tipo: 'lancamento', faturaAPagar }),
+                    aoAbrirDatas: () => setJanela({ tipo: 'cartao' }),
+                  }
+                : undefined
+            }
           />
           <Indicador
             nome={`Total investido ${quando}`}
@@ -294,12 +305,21 @@ export function FinancasTela() {
             </AnualTela>
           </Suspense>
         ) : (
-          detalhe()
+          detalhe(
+            visao === 'mensal' && !dia && (
+              <>
+                {temLimites && <LimitesDoMes lancamentos={lancamentos} limites={livro.limites} />}
+                {mes === mesAtual && !semDados && <PrevisaoDoMes livro={livro} hoje={hoje} />}
+                {mes === mesAtual && parcelas.length > 0 && <ParcelasFuturas meses={parcelas} />}
+              </>
+            ),
+          )
         )}
       </Box>
       {janela?.tipo === 'saldos' && (
         <SaldosDialog atuais={saldos} aoFechar={() => setJanela(null)} />
       )}
+      {janela?.tipo === 'cartao' && <DatasDoCartaoDialog datas={livro.cartao} aoFechar={() => setJanela(null)} />}
       {janela?.tipo === 'categorias' && <CategoriasDialog aoFechar={() => setJanela(null)} />}
       {janela?.tipo === 'importar' && (
         <ImportarDialog
@@ -313,6 +333,7 @@ export function FinancasTela() {
           hoje={hoje}
           dataInicial={dia ?? hoje}
           lancamento={janela.lancamento}
+          faturaAPagar={janela.faturaAPagar}
           aoFechar={() => setJanela(null)}
         />
       )}

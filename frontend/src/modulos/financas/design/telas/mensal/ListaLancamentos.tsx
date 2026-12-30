@@ -154,6 +154,7 @@ export function ListaLancamentos({
                           dataDaChave(l.data).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }),
                           l.tipo !== 'fatura' && l.categoria,
                           noCartao(l),
+                          l.parcela && `Parcela ${l.parcela.numero} de ${l.parcela.total}`,
                           l.fixoId && 'Fixo',
                           l.observacao,
                         ]

@@ -14,6 +14,9 @@ const FINANCAS = {
   ],
   fixos: [],
   categorias: { gasto: ['Pets', 'Outros'], ganho: ['Outros'], investimento: ['Outros'], resgate: ['Outros'], fatura: ['Outros'] },
+  cartao: { fechamento: 3, vencimento: 10 },
+  limites: { Pets: 20000 },
+  avisos: [],
 }
 const ROTINA = {
   tarefas: [{ id: 't', nome: 'Ler', data: '2026-12-16', inicio: 600, fim: null, diasSemana: [1], ate: '2027-01-01', excecoes: [],

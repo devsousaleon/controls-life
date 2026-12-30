@@ -1,5 +1,5 @@
 import { somarMeses } from '../../../compartilhado/funcionalidades/tempo'
-import { saldosAtuais } from './resumo'
+import { ateODia, saldosAtuais } from './resumo'
 import {
   pagamentoValido,
   type CamposLancamento,
@@ -52,10 +52,31 @@ export interface OpcoesSalvar {
   hoje: string
   /** Repetir todo mês ou, se já for fixo, levar a mudança para os próximos meses. */
   mensal: boolean
+  /** Divide uma compra no cartão em parcelas mensais. O valor informado é o total. */
+  parcelas?: number
+}
+
+/** Divide sem perder centavos: a sobra fica na primeira parcela. */
+export function dividir(valor: number, parcelas: number): number[] {
+  const base = Math.floor(valor / parcelas)
+  return Array.from({ length: parcelas }, (_, i) => (i === 0 ? valor - base * (parcelas - 1) : base))
 }
 
 export function adicionar(livro: Livro, campos: CamposLancamento, opcoes: OpcoesSalvar): Livro {
-  const { id, hoje, mensal } = opcoes
+  const { id, hoje, mensal, parcelas = 1 } = opcoes
+  if (parcelas > 1 && campos.pagamento === 'cartao') {
+    const mes = campos.data.slice(0, 7)
+    const dia = Number(campos.data.slice(8))
+    const novos = dividir(campos.valor, parcelas).map((valor, i) => ({
+      ...campos,
+      id: `${id}:${i + 1}`,
+      valor,
+      data: dataNoMes(somarMeses(mes, i), dia),
+      fixoId: null,
+      parcela: { compraId: id, numero: i + 1, total: parcelas },
+    }))
+    return { ...livro, lancamentos: [...livro.lancamentos, ...novos] }
+  }
   if (!mensal) {
     return { ...livro, lancamentos: [...livro.lancamentos, { ...campos, id, fixoId: null }] }
   }
@@ -71,6 +92,17 @@ export function editar(
 ): Livro {
   const atual = livro.lancamentos.find((l) => l.id === alvo)
   if (!atual) return livro
+  if (atual.parcela) {
+    // Valor e data são de cada parcela; o resto descreve a compra inteira.
+    const { nome, categoria, observacao, valor, data } = campos
+    return {
+      ...livro,
+      lancamentos: livro.lancamentos.map((l) => {
+        if (l.parcela?.compraId !== atual.parcela?.compraId) return l
+        return { ...l, nome, categoria, observacao, ...(l.id === alvo && { valor, data }) }
+      }),
+    }
+  }
   const fixo = livro.fixos.find((f) => f.id === atual.fixoId)
   const criaFixo = opcoes.mensal && !fixo
 
@@ -85,10 +117,14 @@ export function editar(
   return lancarFixos({ ...livro, lancamentos, fixos }, opcoes.hoje)
 }
 
-export const excluir = (livro: Livro, id: string): Livro => ({
-  ...livro,
-  lancamentos: livro.lancamentos.filter((l) => l.id !== id),
-})
+/** Em uma compra parcelada, sai a compra inteira. */
+export function excluir(livro: Livro, id: string): Livro {
+  const compraId = livro.lancamentos.find((l) => l.id === id)?.parcela?.compraId
+  return {
+    ...livro,
+    lancamentos: livro.lancamentos.filter((l) => l.id !== id && (!compraId || l.parcela?.compraId !== compraId)),
+  }
+}
 
 /** Para de repetir; o que já foi lançado continua. */
 export const encerrarFixo = (livro: Livro, id: string): Livro => ({
@@ -107,6 +143,14 @@ export function ajustarSaldos(livro: Livro, informado: Saldos): Livro {
     },
   }
 }
+
+/** Quanto falta (ou sobra, se negativo) no caixa para bater com o saldo que o banco informou em um dia. */
+export function diferencaDoBanco(livro: Livro, { valor, data }: { valor: number; data: string }): number {
+  return valor - saldosAtuais({ ...livro, lancamentos: ateODia(livro.lancamentos, data) }).caixa
+}
+
+export const somarNoCaixa = (livro: Livro, valor: number): Livro =>
+  valor === 0 ? livro : { ...livro, inicial: { ...livro.inicial, caixa: livro.inicial.caixa + valor } }
 
 /** Compra ou estorno salvo como conta que, pelo arquivo do banco, é do cartão. */
 export const passaParaCartao = (salvo: Lancamento, pagamento: Pagamento) =>

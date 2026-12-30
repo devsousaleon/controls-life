@@ -26,6 +26,14 @@ export interface Lancamento extends CamposLancamento {
   id: string
   /** Lançamento fixo que gerou este, se houver. */
   fixoId: string | null
+  /** Presente nas compras parceladas. As parcelas da mesma compra têm o mesmo `compraId`. */
+  parcela?: Parcela
+}
+
+export interface Parcela {
+  compraId: string
+  numero: number
+  total: number
 }
 
 /** Modelo de um lançamento que se repete todo mês. */
@@ -41,6 +49,12 @@ export interface Saldos {
   investido: number
 }
 
+/** Dias do mês em que a fatura fecha e vence. */
+export interface DatasDoCartao {
+  fechamento: number
+  vencimento: number
+}
+
 export interface Livro {
   /** O que já existia antes dos lançamentos registrados. */
   inicial: Saldos
@@ -48,6 +62,12 @@ export interface Livro {
   fixos: LancamentoFixo[]
   /** Categorias de cada tipo, na ordem em que aparecem. "Outros" está sempre presente. */
   categorias: Record<TipoLancamento, string[]>
+  /** null enquanto a pessoa não informar. */
+  cartao: DatasDoCartao | null
+  /** Quanto gastar por mês em cada categoria de gasto, em centavos. */
+  limites: Record<string, number>
+  /** Lembretes de fatura já notificados ou dispensados. */
+  avisos: string[]
 }
 
 /** Recebe o que fica sem categoria. Não pode ser removida nem renomeada. */
@@ -73,4 +93,7 @@ export const DADOS_INICIAIS: Livro = {
   lancamentos: [],
   fixos: [],
   categorias: CATEGORIAS_INICIAIS,
+  cartao: null,
+  limites: {},
+  avisos: [],
 }

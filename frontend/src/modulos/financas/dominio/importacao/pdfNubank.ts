@@ -1,6 +1,6 @@
 import { diaValido } from '../../../../compartilhado/funcionalidades/tempo'
 import { lerNumero } from './numeros'
-import { MESES, normalizar, type Leitura, type Movimento } from './tipos'
+import { MESES, normalizar, type Leitura, type Movimento, type SaldoDoBanco } from './tipos'
 
 const MES = `(${MESES.join('|')})`
 /** Valor no fim da linha, com sinal e "R$" opcionais. */
@@ -174,6 +174,23 @@ export function lerExtrato(linhas: string[]): Movimento[] {
   return movimentos
 }
 
+/** "Saldo final do período", com a data do fim do período no cabeçalho. Sem os dois, não há o que conferir. */
+function lerSaldoFinal(linhas: string[]): SaldoDoBanco | null {
+  const periodo = linhas
+    .map((l) => /\ba (\d{1,2}) de ([a-zç]+) de (\d{4})\b/i.exec(l))
+    .find((achado) => achado !== null)
+  const linha = linhas.find((l) => /^saldo final\b/i.test(l))
+  const separado = linha ? separarValor(linha) : null
+  if (!periodo || !separado) return null
+  const data = `${periodo[3]}-${doisDigitos(numeroDoMes(periodo[2]!))}-${doisDigitos(periodo[1]!)}`
+  return diaValido(data) ? { valor: separado.valor, data } : null
+}
+
+function leituraDoExtrato(linhas: string[], movimentos: Movimento[]): Leitura {
+  const saldo = lerSaldoFinal(linhas)
+  return { origem: 'conta', movimentos, ...(saldo && { saldo }) }
+}
+
 // ---------------------------------------------------------------- Escolha do tipo de PDF
 
 /** Lê o texto de um PDF do Nubank, já separado em linhas, e descobre se é fatura ou extrato. */
@@ -183,13 +200,13 @@ export function lerPdfNubank(linhas: string[], hoje: string): Leitura | null {
   const pareceExtrato = /total de (entradas|sa[ií]das)|saldo (do dia|final|inicial)/i.test(texto)
   const pareceFatura = /fatura/i.test(texto) && /vencimento|transa[cç][oõ]es de/i.test(texto)
 
-  if (pareceExtrato && !pareceFatura) return { origem: 'conta', movimentos: lerExtrato(limpas) }
+  if (pareceExtrato && !pareceFatura) return leituraDoExtrato(limpas, lerExtrato(limpas))
   if (pareceFatura && !pareceExtrato) return { origem: 'cartao', movimentos: lerFatura(limpas, hoje) }
 
   const conta = lerExtrato(limpas)
   const cartao = lerFatura(limpas, hoje)
   if (!conta.length && !cartao.length) return null
   return conta.length >= cartao.length
-    ? { origem: 'conta', movimentos: conta }
+    ? leituraDoExtrato(limpas, conta)
     : { origem: 'cartao', movimentos: cartao }
 }

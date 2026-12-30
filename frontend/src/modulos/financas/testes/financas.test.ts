@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { criarCategoria, removerCategoria, renomearCategoria, usoDasCategorias } from '../dominio/categorias'
+import { lembreteDaFatura, parcelasFuturas, separarFaturas, ultimoFechamento, vencimentoDe } from '../dominio/cartao'
+import { preverFimDoMes } from '../dominio/previsao'
+import { montarItens } from '../dominio/importacao/classificar'
+import { criarCategoria, definirLimite, removerCategoria, renomearCategoria, usoDasCategorias } from '../dominio/categorias'
 import { formatarDecimal, lerDinheiro } from '../dominio/dinheiro'
 import { diasDoMes, diaVizinho, intervaloDoMes, lancamentosEntre, moverIntervalo, ultimosDias } from '../dominio/periodo'
-import { adicionar, ajustarSaldos, dataNoMes, editar, encerrarFixo, excluir, lancarFixos } from '../dominio/livro'
-import { faturaEmAberto, filtrarCategoria, filtrarTipo, gastosPorCategoria, lancamentosDe, passaNoFiltro, passaNosFiltros, resumir, SEM_FILTRO, resumoPorMes, saldosAtuais } from '../dominio/resumo'
+import { adicionar, ajustarSaldos, dataNoMes, diferencaDoBanco, dividir, editar, encerrarFixo, excluir, lancarFixos, somarNoCaixa } from '../dominio/livro'
+import { faturaEmAberto, filtrarCategoria, filtrarTipo, gastosPorCategoria, lancamentosDe, passaNoFiltro, passaNosFiltros, resumir, SEM_FILTRO, resumoPorMes, saldosAtuais, usoDosLimites } from '../dominio/resumo'
 import { CATEGORIAS_INICIAIS, DADOS_INICIAIS, type CamposLancamento, type Livro, type TipoLancamento } from '../dominio/tipos'
 import { gerarCsv } from '../funcionalidades/exportarCsv'
 import { validarCategoria } from '../validacao/validarCategoria'
 import { validarDados } from '../validacao/validarDados'
+import { validarDatasDoCartao } from '../validacao/validarDatasDoCartao'
 import { validarLancamento } from '../validacao/validarLancamento'
 import { validarSaldos } from '../validacao/validarSaldos'
 
@@ -94,6 +98,116 @@ describe('cartão', () => {
       HOJE, CATEGORIAS_INICIAIS.investimento,
     )
     expect(r.ok && r.campos.pagamento).toBe('conta')
+  })
+})
+
+describe('faturas do cartão', () => {
+  const datasDoCartao = { fechamento: 3, vencimento: 10 }
+  const comprar = (livro: Livro, id: string, data: string, valor: number) => somar(livro, id, { pagamento: 'cartao', data, valor })
+  const livro: Livro = [['a', '2026-11-20', 1000], ['b', '2026-12-02', 200], ['c', '2026-12-03', 30], ['d', '2026-12-15', 4]]
+    .reduce((l, [id, data, valor]) => comprar(l, id as string, data as string, valor as number), { ...DADOS_INICIAIS, cartao: datasDoCartao } as Livro)
+  const pagar = (valor: number, data = '2026-12-09') => somar(livro, 'p', { tipo: 'fatura', valor, data })
+  const valores = (l: Livro, hoje = HOJE) => {
+    const { fechada, atual } = separarFaturas(l.lancamentos, datasDoCartao, hoje)
+    return [fechada.valor, atual.valor]
+  }
+
+  it('acha o fechamento e o vencimento, inclusive na virada do ano e em meses curtos', () => {
+    expect([ultimoFechamento(datasDoCartao, '2026-12-03'), ultimoFechamento(datasDoCartao, '2027-01-02')]).toEqual(['2026-12-03', '2026-12-03'])
+    expect(ultimoFechamento({ fechamento: 31, vencimento: 7 }, '2027-02-28')).toBe('2027-02-28')
+    expect(vencimentoDe({ fechamento: 28, vencimento: 5 }, '2026-12-28')).toBe('2027-01-05')
+    expect(vencimentoDe(datasDoCartao, '2026-12-03')).toBe('2026-12-10')
+  })
+
+  it('a compra do dia do fechamento fica para a próxima, e o pagamento quita a mais antiga', () => {
+    expect(valores(livro)).toEqual([1200, 34])
+    expect(valores(pagar(1200))).toEqual([0, 34])
+    expect(valores(pagar(700))).toEqual([500, 34])
+    expect(valores(pagar(1210))).toEqual([0, 24])
+  })
+
+  it('lembra três dias antes e de novo no dia, até ser paga', () => {
+    expect(lembreteDaFatura(livro, '2026-12-06')).toBeNull()
+    expect(lembreteDaFatura(livro, '2026-12-07')).toEqual({ id: '2026-12-10:antes', valor: 1200, vencimento: '2026-12-10' })
+    expect([lembreteDaFatura(livro, '2026-12-10')!.id, lembreteDaFatura(livro, '2026-12-12')!.id]).toEqual(['2026-12-10:dia', '2026-12-10:dia'])
+    expect(lembreteDaFatura(pagar(1200), '2026-12-10')).toBeNull()
+    expect(lembreteDaFatura({ ...livro, cartao: null }, '2026-12-10')).toBeNull()
+  })
+
+  it('valida os dias e ignora datas salvas inválidas', () => {
+    expect(validarDatasDoCartao({ fechamento: ' 3', vencimento: '10' })).toEqual({ ok: true, datas: datasDoCartao })
+    expect(validarDatasDoCartao({ fechamento: '0', vencimento: '32' })).toMatchObject({ ok: false, erros: { fechamento: expect.any(String), vencimento: expect.any(String) } })
+    expect(validarDados({ ...livro, cartao: { fechamento: 40, vencimento: 1 } })!.cartao).toBeNull()
+  })
+})
+
+describe('compras parceladas', () => {
+  const base: Livro = { ...DADOS_INICIAIS, cartao: { fechamento: 3, vencimento: 10 } }
+  const livro = adicionar(base, campos({ pagamento: 'cartao', valor: 10000, data: '2026-11-30' }), { id: 'x', mensal: false, hoje: HOJE, parcelas: 3 })
+
+  it('divide sem perder centavos, uma por mês', () => {
+    expect(dividir(10000, 3)).toEqual([3334, 3333, 3333])
+    expect(livro.lancamentos.map((l) => [l.data, l.valor, l.parcela?.numero])).toEqual([
+      ['2026-11-30', 3334, 1], ['2026-12-30', 3333, 2], ['2027-01-30', 3333, 3],
+    ])
+    expect(validarDados(JSON.parse(JSON.stringify(livro)))).toEqual(livro)
+  })
+
+  it('as que ainda não chegaram aparecem na fatura em que vencem', () => {
+    expect(parcelasFuturas(livro, HOJE)).toEqual([{ mes: '2027-01', valor: 3333 }, { mes: '2027-02', valor: 3333 }])
+    expect(separarFaturas(livro.lancamentos, base.cartao!, HOJE)).toMatchObject({ fechada: { valor: 3334 }, atual: { valor: 0, agendado: 3333 } })
+  })
+
+  it('editar descreve a compra toda, mas valor e data são da parcela; excluir tira todas', () => {
+    const novo = editar(livro, 'x:2', campos({ pagamento: 'cartao', nome: 'Sofá', valor: 4000, data: '2026-12-28' }), { id: 'y', hoje: HOJE, mensal: false })
+    expect(novo.lancamentos.map((l) => [l.nome, l.valor, l.data])).toEqual([['Sofá', 3334, '2026-11-30'], ['Sofá', 4000, '2026-12-28'], ['Sofá', 3333, '2027-01-30']])
+    expect(excluir(somar(livro, 'outro', {}), 'x:2').lancamentos.map((l) => l.id)).toEqual(['outro'])
+  })
+
+  it('a parcela que vem na fatura do banco não duplica a lançada à mão', () => {
+    const mov = (descricao: string) => ({ descricao, valor: -3330, origem: 'cartao' as const, data: '2026-12-03' })
+    const itens = montarItens([mov('Sofa - Parcela 1/3'), mov('Outra - Parcela 1/4'), mov('Loja')], livro.lancamentos, HOJE)
+    // A diferença de centavos precisa ser menor que o número de parcelas.
+    expect(itens.map((i) => i.incluir)).toEqual([true, true, true])
+    const exata = montarItens([{ ...mov('Sofa - Parcela 1/3'), valor: -3333 }], livro.lancamentos, HOJE)
+    expect([exata[0]!.incluir, exata[0]!.aviso]).toEqual([false, 'Esta parcela já foi lançada.'])
+  })
+})
+
+describe('previsão do mês', () => {
+  const base = somar(somar({ ...DADOS_INICIAIS, inicial: { caixa: 100000, investido: 0 } }, 's', { tipo: 'ganho', valor: 50000, data: '2026-11-20' }, true),
+    'g', { valor: 20000, data: '2026-11-25' }, true)
+  const comCompra = somar(base, 'c', { pagamento: 'cartao', valor: 7000, data: '2026-12-10' })
+
+  it('soma os fixos que faltam e desconta a fatura', () => {
+    expect(preverFimDoMes(comCompra, HOJE)).toMatchObject({ fim: '2026-12-31', caixa: 130000, ganhos: 50000, gastos: 20000, fatura: 7000, final: 153000 })
+    // Depois de lançados, os fixos já estão no caixa.
+    expect(preverFimDoMes(lancarFixos(comCompra, '2026-12-28'), '2026-12-28')).toMatchObject({ ganhos: 0, gastos: 0, final: 153000 })
+  })
+
+  it('com as datas, só desconta a fatura que vence até o fim do mês', () => {
+    expect(preverFimDoMes({ ...comCompra, cartao: { fechamento: 3, vencimento: 10 } }, HOJE).fatura).toBe(0)
+    expect(preverFimDoMes({ ...comCompra, cartao: { fechamento: 20, vencimento: 28 } }, HOJE).fatura).toBe(7000)
+  })
+})
+
+describe('limites', () => {
+  it('mede o uso e acompanha a categoria renomeada ou removida', () => {
+    const livro = definirLimite(definirLimite(somar(DADOS_INICIAIS, 'a', { valor: 900 }), 'Moradia', 1000), 'Lazer', 500)
+    expect(usoDosLimites(livro.lancamentos, livro.limites)).toEqual([{ categoria: 'Moradia', limite: 1000, gasto: 900 }, { categoria: 'Lazer', limite: 500, gasto: 0 }])
+    expect(renomearCategoria(livro, 'gasto', 'Moradia', 'Casa').limites).toEqual({ Casa: 1000, Lazer: 500 })
+    expect(removerCategoria(livro, 'gasto', 'Lazer').limites).toEqual({ Moradia: 1000 })
+    expect(definirLimite(livro, 'Lazer', null).limites).toEqual({ Moradia: 1000 })
+  })
+})
+
+describe('saldo do banco', () => {
+  it('compara com o caixa no dia informado e ajusta a diferença', () => {
+    const livro = somar(somar({ ...DADOS_INICIAIS, inicial: { caixa: 10000, investido: 0 } }, 'a', { valor: 1000, data: '2026-12-01' }), 'b', { valor: 500, data: '2026-12-10' })
+    const saldo = { valor: 9500, data: '2026-12-05' }
+    expect(diferencaDoBanco(livro, saldo)).toBe(500)
+    const ajustado = somarNoCaixa(livro, 500)
+    expect([diferencaDoBanco(ajustado, saldo), saldosAtuais(ajustado).caixa]).toEqual([0, 9000])
   })
 })
 

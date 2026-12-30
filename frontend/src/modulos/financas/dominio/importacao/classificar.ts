@@ -1,6 +1,7 @@
 import { pagamentoValido, type CamposLancamento, type Lancamento, type TipoLancamento } from '../tipos'
 import { passaParaCartao } from '../livro'
 import { valorComSinal } from '../resumo'
+import { aprenderCategorias } from './aprender'
 import { normalizar, type ItemImportacao, type Movimento } from './tipos'
 
 const TAMANHO_NOME = 80
@@ -95,7 +96,7 @@ function hash(texto: string): string {
   return h.toString(36)
 }
 
-const camposDe = ({ id: _id, fixoId: _fixoId, ...campos }: Lancamento): CamposLancamento => campos
+const camposDe = ({ id: _id, fixoId: _fixoId, parcela: _parcela, ...campos }: Lancamento): CamposLancamento => campos
 
 type Comparavel = Pick<CamposLancamento, 'tipo' | 'valor' | 'data'>
 
@@ -119,6 +120,17 @@ function consumir(contagem: Map<string, number>, chave: string): boolean {
   return restantes > 0
 }
 
+/** Parcela já lançada à mão. O banco pode arredondar os centavos de outro jeito e usar outra data. */
+function parcelaLancada({ descricao, valor }: Movimento, existentes: Lancamento[]): Lancamento | undefined {
+  const partes = /(\d+)\s*\/\s*(\d+)\s*$/.exec(descricao)
+  if (!partes) return undefined
+  const [numero, total] = [Number(partes[1]), Number(partes[2])]
+  return existentes.find(
+    ({ parcela, valor: salvo }) =>
+      parcela?.numero === numero && parcela.total === total && Math.abs(salvo - Math.abs(valor)) < total,
+  )
+}
+
 /**
  * Transforma os movimentos lidos em itens para revisão. Desmarca o que já foi importado,
  * o que já veio em outro arquivo da mesma importação (`doLote`), o que parece já ter sido
@@ -133,6 +145,7 @@ export function montarItens(
 ): ItemImportacao[] {
   const salvos = new Map(existentes.map((l) => [l.id, l]))
   const idsDoLote = new Set(doLote.map((i) => i.id))
+  const categoriaAprendida = aprenderCategorias(existentes)
   const repeticoes = new Map<string, number>()
   const ids = movimentos.map((movimento) => {
     const base = movimento.idExterno
@@ -164,7 +177,8 @@ export function montarItens(
       pagamento: pagamentoValido(sugestao.tipo, movimento.origem),
       nome,
       valor,
-      categoria: sugestao.categoria,
+      categoria:
+        (sugestao.tipo === 'gasto' && categoriaAprendida(nome, movimento.descricao)) || sugestao.categoria,
       data: movimento.data,
       observacao: nome === movimento.descricao ? '' : movimento.descricao.slice(0, TAMANHO_OBSERVACAO),
     }
@@ -175,7 +189,9 @@ export function montarItens(
     else if (mudaParaCartao) return { id, campos, incluir: true, aviso: 'Já importado. Vai sair do caixa e passar para a fatura.' }
     else if (salvo) bloqueio = 'Já importado antes.'
     else if (movimento.data > hoje) bloqueio = 'Data no futuro.'
-    else if (sugestao.incluir && consumir(parecidosSalvos, chave)) {
+    else if (movimento.origem === 'cartao' && parcelaLancada(movimento, existentes)) {
+      bloqueio = 'Esta parcela já foi lançada.'
+    } else if (sugestao.incluir && consumir(parecidosSalvos, chave)) {
       bloqueio = 'Já existe um lançamento com esta data e valor.'
     } else if (sugestao.incluir && consumir(parecidosDoLote, chave)) {
       bloqueio = 'Outro arquivo desta importação tem um lançamento com esta data e valor.'

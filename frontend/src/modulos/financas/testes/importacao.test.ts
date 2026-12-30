@@ -74,6 +74,13 @@ describe('OFX', () => {
     ])
   })
 
+  it('traz o saldo que o banco informa, só na conta', () => {
+    const saldo = '<LEDGERBAL><BALAMT>-12.50</BALAMT><DTASOF>20261202000000[-3:BRT]</DTASOF></LEDGERBAL>'
+    expect(lerOfx(ofx(saldo))!.saldo).toEqual({ valor: -1250, data: '2026-12-02' })
+    expect(lerOfx(ofx(''))!.saldo).toBeUndefined()
+    expect(lerOfx(`<OFX><CCSTMTRS>${saldo}</CCSTMTRS></OFX>`)!.saldo).toBeUndefined()
+  })
+
   it('reconhece OFX de cartão', () => {
     expect(lerOfx('<OFX><CREDITCARDMSGSRSV1><CCSTMTRS></CCSTMTRS></CREDITCARDMSGSRSV1></OFX>')!.origem).toBe('cartao')
   })
@@ -194,6 +201,13 @@ describe('PDF do Nubank', () => {
     expect(validarDados(JSON.parse(JSON.stringify(livro)))).toEqual(livro)
   })
 
+  it('lê o saldo final do extrato com a data do fim do período', () => {
+    const linhas = ['01 DE DEZEMBRO DE 2026 a 15 DE DEZEMBRO DE 2026 VALORES EM R$', 'Saldo final do período R$ 1.250,40',
+      '01 DEZ 2026 Total de saídas - 5,00', 'Compra no débito 5,00']
+    expect(lerPdfNubank(linhas, HOJE)!.saldo).toEqual({ valor: 125040, data: '2026-12-15' })
+    expect(lerPdfNubank(linhas.slice(1), HOJE)!.saldo).toBeUndefined()
+  })
+
   it('extrato com dia que não existe é ignorado', () => {
     const linhas = ['31 FEV 2025 Total de saídas - 5,00', 'Compra no débito 5,00', '01 MAR 2025 Total de saídas - 7,00', 'Compra no débito 7,00']
     expect(lerPdfNubank(linhas, HOJE)!.movimentos.map((m) => [m.data, m.valor])).toEqual([['2025-03-01', -700]])
@@ -267,6 +281,25 @@ describe('classificação e importação', () => {
     const itens = montarItens([mov('Compra no débito - MERCADO', -8050), mov('Outra', -8050), mov('Depois', -100, 'conta', '2026-12-25')], [manual], HOJE)
     expect(itens.map((i) => i.incluir)).toEqual([false, true, false])
     expect(itens[2]!.aviso).toBe('Data no futuro.')
+  })
+})
+
+describe('categorias aprendidas', () => {
+  const mov = (descricao: string) => ({ descricao, valor: -900, origem: 'cartao' as const, data: '2026-12-10' })
+  const salvo = (nome: string, categoria: string, data = '2026-11-10') =>
+    ({ id: `${nome}${data}`, tipo: 'gasto' as const, pagamento: 'cartao' as const, nome, valor: 100, categoria, data, observacao: '', fixoId: null })
+  const sugerida = (descricao: string, ...salvos: ReturnType<typeof salvo>[]) =>
+    montarItens([mov(descricao)], salvos, HOJE)[0]!.campos.categoria
+
+  it('repete a escolha da pessoa para o mesmo lugar, sem olhar a parcela', () => {
+    expect(sugerida('Padaria do Zé', salvo('PADARIA DO ZE', 'Mercado'))).toBe('Mercado')
+    expect(sugerida('Loja X - Parcela 3/6', salvo('Loja X - Parcela 2/6', 'Lazer'))).toBe('Lazer')
+    expect(sugerida('Padaria do João', salvo('Padaria do Zé', 'Mercado'))).toBe('Restaurantes')
+  })
+
+  it('vale a escolha mais recente, e a automática não apaga uma escolha', () => {
+    const salvos = [salvo('Fulano', 'Lazer', '2026-11-20'), salvo('Fulano', 'Saúde', '2026-10-01'), salvo('Fulano', 'Outros', '2026-12-01')]
+    expect(sugerida('Fulano', ...salvos)).toBe('Lazer')
   })
 })
 

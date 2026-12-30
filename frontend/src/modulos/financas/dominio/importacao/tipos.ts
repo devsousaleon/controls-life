@@ -17,9 +17,18 @@ export interface Movimento {
   entreContas?: boolean
 }
 
+/** Quanto o banco diz que havia na conta no fim de um dia. */
+export interface SaldoDoBanco {
+  /** Centavos, negativo se a conta estava devendo. */
+  valor: number
+  data: string
+}
+
 export interface Leitura {
   origem: Origem
   movimentos: Movimento[]
+  /** Só no extrato, e nem todo arquivo traz. */
+  saldo?: SaldoDoBanco
 }
 
 /** Uma linha da revisão: o lançamento sugerido e se deve ser importado. */

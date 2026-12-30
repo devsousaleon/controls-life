@@ -53,6 +53,9 @@ export const filtrarCategoria = ({ tipo }: Filtro, categoria: string | null): Fi
   categoria,
 })
 
+/** O que já aconteceu até o dia, sem as parcelas que ainda vão entrar. */
+export const ateODia = (lancamentos: Lancamento[], dia: string) => lancamentos.filter(({ data }) => data <= dia)
+
 /** Quanto há em caixa e investido depois de todos os lançamentos. */
 export function saldosAtuais({ inicial, lancamentos }: Pick<Livro, 'inicial' | 'lancamentos'>): Saldos {
   return lancamentos.reduce(
@@ -113,6 +116,20 @@ export function gastosPorCategoria(lancamentos: Lancamento[]): { nome: string; v
     if (tipo === 'gasto') totais.set(categoria, (totais.get(categoria) ?? 0) + valor)
   }
   return [...totais].map(([nome, valor]) => ({ nome, valor })).sort((a, b) => b.valor - a.valor)
+}
+
+export interface UsoDoLimite {
+  categoria: string
+  gasto: number
+  limite: number
+}
+
+/** Quanto do limite de cada categoria já foi usado, do mais perto de estourar ao mais folgado. */
+export function usoDosLimites(lancamentos: Lancamento[], limites: Livro['limites']): UsoDoLimite[] {
+  const gastos = new Map(gastosPorCategoria(lancamentos).map(({ nome, valor }) => [nome, valor]))
+  return Object.entries(limites)
+    .map(([categoria, limite]) => ({ categoria, limite, gasto: gastos.get(categoria) ?? 0 }))
+    .sort((a, b) => b.gasto / b.limite - a.gasto / a.limite)
 }
 
 export interface ResumoMes extends ResumoPeriodo {

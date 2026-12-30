@@ -105,13 +105,17 @@ foram lidos e a busca por atualização respondeu. Ela dura no mínimo 2 segundo
 - O tipo **Fatura** registra o pagamento: sai do caixa e abate a fatura, sem contar como gasto.
 - A fatura em aberto é calculada (`faturaEmAberto`, em `dominio/resumo.ts`), nunca gravada. Dados salvos
   antes dessa separação são lidos como conta.
+- Com o dia de fechamento e o de vencimento (`cartao`), `dominio/cartao.ts` separa a fatura fechada da atual,
+  e `FinancasAvisos` lembra três dias antes e no dia. Os pagamentos quitam primeiro a mais antiga.
+- Uma compra parcelada vira um lançamento por mês, com o mesmo `compraId`. São os únicos com data futura.
+- `dominio/previsao.ts` calcula o fim do mês com o caixa, os fixos que faltam e a fatura.
 
 ## Categorias
 
 Em Finanças, **Categorias** cria, renomeia e remove as categorias de cada tipo, que ficam salvas em
 `financas.json`. Renomear atualiza os lançamentos e os fixos; remover passa os dois para "Outros", a
 única que não pode ser mudada. As iniciais estão em `modulos/financas/dominio/tipos.ts` e valem para
-quem ainda não tem categorias salvas.
+quem ainda não tem categorias salvas. As de gasto podem ter um limite por mês (`limites`).
 
 ## Rotina
 
@@ -173,6 +177,8 @@ nenhum arquivo sai do computador. Antes de gravar, a pessoa revisa tipo e catego
   os anteriores do lote: a mesma transação em dois arquivos vem desmarcada no segundo.
 - Os itens da fatura entram como **Cartão** e os do extrato como **Conta**. O pagamento da fatura vem
   marcado no extrato e desmarcado na fatura, para não contar duas vezes.
+- Se o extrato trouxer o saldo (OFX e PDF), a revisão compara com o caixa daquele dia e oferece o ajuste.
+- A categoria que a pessoa trocou é sugerida de novo para o mesmo lugar (`aprender.ts`).
 - Importar de novo uma fatura antiga passa para o cartão as compras que estavam salvas como conta.
 - CSV e OFX são mais precisos que PDF. Para outro banco, adicione um leitor que devolva `Leitura`.
 

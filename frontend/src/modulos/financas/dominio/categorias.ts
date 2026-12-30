@@ -32,14 +32,24 @@ export function renomearCategoria(livro: Livro, tipo: TipoLancamento, de: string
   const repetida = comparavel(de) !== comparavel(novo) && categoriaExiste(livro, tipo, novo)
   if (!novo || repetida || de === CATEGORIA_RESERVA || !livro.categorias[tipo].includes(de)) return livro
   const lista = livro.categorias[tipo].map((c) => (c === de ? novo : c))
-  return trocar(comLista(livro, tipo, lista), tipo, de, novo)
+  const trocado = trocar(comLista(livro, tipo, lista), tipo, de, novo)
+  const limite = livro.limites[de]
+  if (tipo !== 'gasto' || limite === undefined) return trocado
+  return definirLimite(definirLimite(trocado, de, null), novo, limite)
+}
+
+/** Limite de gasto por mês. null tira o limite. */
+export function definirLimite(livro: Livro, categoria: string, valor: number | null): Livro {
+  const { [categoria]: _, ...limites } = livro.limites
+  return { ...livro, limites: valor === null ? limites : { ...limites, [categoria]: valor } }
 }
 
 /** Remove da lista. O que estava na categoria passa para "Outros". */
 export function removerCategoria(livro: Livro, tipo: TipoLancamento, nome: string): Livro {
   if (nome === CATEGORIA_RESERVA || !livro.categorias[tipo].includes(nome)) return livro
   const lista = livro.categorias[tipo].filter((c) => c !== nome)
-  return trocar(comLista(livro, tipo, lista), tipo, nome, CATEGORIA_RESERVA)
+  const trocado = trocar(comLista(livro, tipo, lista), tipo, nome, CATEGORIA_RESERVA)
+  return tipo === 'gasto' ? definirLimite(trocado, nome, null) : trocado
 }
 
 /** Quantos lançamentos usam cada categoria de um tipo. */

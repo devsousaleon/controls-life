@@ -1,3 +1,5 @@
+import { dataDaChave } from '../../../compartilhado/funcionalidades/tempo'
+import type { LembreteFatura } from '../dominio/cartao'
 import type { FiltroTipo } from '../dominio/resumo'
 import type { Pagamento, TipoLancamento } from '../dominio/tipos'
 
@@ -42,6 +44,20 @@ export const PERGUNTAS: Record<TipoLancamento, string> = {
   investimento: 'Onde você guardou?',
   resgate: 'De onde você resgatou?',
   fatura: 'Qual fatura você pagou?',
+}
+
+/** Ex.: "5 de jan." */
+export const diaEMes = (dia: string) =>
+  dataDaChave(dia).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
+
+export function textoDoLembrete({ valor, vencimento }: LembreteFatura, hoje: string, reais: (centavos: number) => string) {
+  const titulo =
+    vencimento === hoje
+      ? 'A fatura vence hoje'
+      : vencimento < hoje
+        ? `A fatura venceu em ${diaEMes(vencimento)}`
+        : `A fatura vence em ${diaEMes(vencimento)}`
+  return { titulo, texto: `Falta registrar o pagamento de ${reais(valor)}.` }
 }
 
 export const EXPLICACOES: Partial<Record<TipoLancamento, string>> = {
